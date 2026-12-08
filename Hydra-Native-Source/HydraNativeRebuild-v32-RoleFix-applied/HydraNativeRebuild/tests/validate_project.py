@@ -25,16 +25,16 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 61:
-        fail(f"expected 61 native modules in native catalog, found {len(module_rows)}")
+    if len(module_rows) != 62:
+        fail(f"expected 62 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
         fail(f"expected 13 routine catalog entries, found {len(routine_rows)}")
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 61:
-        fail(f"source module inventory expected 61 active/native-extension modules, found {len(active)}")
+    if len(active) != 62:
+        fail(f"source module inventory expected 62 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -195,8 +195,10 @@ def main() -> int:
         fail("replay capture must run whenever enabled and clear its history when disabled")
     if "const bool allowLocalTelemetry = (localPlayer != nullptr);" not in hooks_source or "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
         fail("radar position capture must depend on a live local player, not room privacy or host status")
-    if 'const bool enabled = state_->IsEnabled("Radar") || state_->IsEnabled("Replay");' not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
+    if 'const bool enabled = radarEnabled || state_->IsEnabled("Replay");' not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
         fail("radar/replay overlay must be click-through and independent of private-room status")
+    if 'state_->SetMeetingActive(MeetingActive());' not in hooks_source or 'state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive()' not in menu_source:
+        fail("HideRadarDuringMeetings must track active meeting state and hide only the radar layer")
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
     if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
         fail("replay capture must be bounded to a maximum of five frames per second")

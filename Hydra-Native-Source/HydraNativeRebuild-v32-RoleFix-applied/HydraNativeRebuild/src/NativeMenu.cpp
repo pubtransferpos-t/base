@@ -589,7 +589,8 @@ void NativeMenu::UpdateOverlay() {
     if (!overlayWindow_ || !state_) return;
     const bool hideRadar = state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive();
     const bool radarEnabled = state_->IsEnabled("Radar") && !hideRadar;
-    const bool enabled = radarEnabled || state_->IsEnabled("Replay");
+    const bool showTime = state_->IsEnabled("ShowTime");
+    const bool enabled = radarEnabled || state_->IsEnabled("Replay") || showTime;
     if (!enabled) {
         if (IsWindowVisible(overlayWindow_)) ShowWindow(overlayWindow_, SW_HIDE);
         return;
@@ -622,21 +623,31 @@ void NativeMenu::PaintOverlay(HWND window) {
     const bool radar = state_ && state_->IsEnabled("Radar") &&
         !(state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive());
     const bool replay = state_ && state_->IsEnabled("Replay");
-    HPEN grid = CreatePen(PS_SOLID, 1, RGB(65, 75, 92));
-    HGDIOBJ oldPen = SelectObject(dc, grid);
+    const bool showTime = state_ && state_->IsEnabled("ShowTime");
     HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
-    Ellipse(dc, cx - radius, cy - radius, cx + radius, cy + radius);
-    Ellipse(dc, cx - radius / 2, cy - radius / 2, cx + radius / 2, cy + radius / 2);
-    MoveToEx(dc, cx - radius, cy, nullptr); LineTo(dc, cx + radius, cy);
-    MoveToEx(dc, cx, cy - radius, nullptr); LineTo(dc, cx, cy + radius);
-    SelectObject(dc, oldPen); DeleteObject(grid);
+    if (radar || replay) {
+        HPEN grid = CreatePen(PS_SOLID, 1, RGB(65, 75, 92));
+        HGDIOBJ oldPen = SelectObject(dc, grid);
+        Ellipse(dc, cx - radius, cy - radius, cx + radius, cy + radius);
+        Ellipse(dc, cx - radius / 2, cy - radius / 2, cx + radius / 2, cy + radius / 2);
+        MoveToEx(dc, cx - radius, cy, nullptr); LineTo(dc, cx + radius, cy);
+        MoveToEx(dc, cx, cy - radius, nullptr); LineTo(dc, cx, cy + radius);
+        SelectObject(dc, oldPen);
+        DeleteObject(grid);
+    }
 
     float localX = 0.0f, localY = 0.0f;
     const bool localValid = state_ && state_->GetLocalWorldPosition(localX, localY);
     const float scale = static_cast<float>(radius) / 12.0f;
     if (localValid && replay) {
         const auto frames = state_->GetReplayFrames();
-        for (std::size_t i = 1; i < frames.size(); ++i) {
+        std::size_t firstFrame = 0;
+        if (state_->IsEnabled("ReplayLast15Seconds") && !frames.empty()) {
+            const std::uint64_t latest = frames.back().timestampMs;
+            while (firstFrame + 1 < frames.size() && latest >= frames[firstFrame].timestampMs &&
+                   latest - frames[firstFrame].timestampMs > 15000) ++firstFrame;
+        }
+        for (std::size_t i = firstFrame + 1; i < frames.size(); ++i) {
             const auto& before = frames[i - 1];
             const auto& after = frames[i];
             for (const auto& a : before.players) {
@@ -702,15 +713,24 @@ void NativeMenu::PaintOverlay(HWND window) {
         }
     }
     SetTextColor(dc, RGB(220, 225, 240));
-    const wchar_t* title = replay && radar ? L"HYDRA  |  RADAR + REPLAY" : (replay ? L"HYDRA  |  REPLAY" : L"HYDRA  |  RADAR");
+    const wchar_t* title = replay && radar ? L"HYDRA  |  RADAR + REPLAY" :
+        (replay ? L"HYDRA  |  REPLAY" : (radar ? L"HYDRA  |  RADAR" : L"HYDRA  |  CLOCK"));
     TextOutW(dc, Scale(dpi_, 8), Scale(dpi_, 6), title, static_cast<int>(wcslen(title)));
-    if (!localValid) {
+    if (showTime) {
+        SYSTEMTIME localTime{};
+        GetLocalTime(&localTime);
+        wchar_t clockText[16]{};
+        swprintf_s(clockText, L"%02u:%02u:%02u", localTime.wHour, localTime.wMinute, localTime.wSecond);
+        TextOutW(dc, Scale(dpi_, 8), Scale(dpi_, 26), clockText, static_cast<int>(wcslen(clockText)));
+    }
+    if (!localValid && (radar || replay)) {
         const wchar_t* waiting = L"Waiting for local player position...";
         TextOutW(dc, Scale(dpi_, 8), cy, waiting, static_cast<int>(wcslen(waiting)));
     }
     if (replay) {
         const auto frames = state_->GetReplayFrames();
-        const std::wstring count = L"Replay: " + std::to_wstring(frames.size()) + L"/300 frames";
+        const std::wstring count = L"Replay: " + std::to_wstring(frames.size()) + L"/300 frames" +
+            (state_->IsEnabled("ReplayLast15Seconds") ? L" (15s view)" : L"");
         TextOutW(dc, Scale(dpi_, 8), h - Scale(dpi_, 22), count.c_str(), static_cast<int>(count.size()));
     }
     SelectObject(dc, oldBrush);

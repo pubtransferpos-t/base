@@ -659,6 +659,25 @@ void NativeMenu::PaintOverlay(HWND window) {
                 SelectObject(dc, previous); DeleteObject(trail);
             }
         }
+        if (state_->IsEnabled("ReplayDrawPlayerIcons") && !frames.empty()) {
+            const COLORREF colors[] = {RGB(100,190,255), RGB(255,150,100), RGB(160,230,130),
+                RGB(220,160,255), RGB(255,220,110), RGB(110,220,210)};
+            for (const auto& player : frames.back().players) {
+                if (!player.hasWorldPosition) continue;
+                const int px = cx + static_cast<int>((player.worldX - localX) * scale);
+                const int py = cy - static_cast<int>((player.worldY - localY) * scale);
+                if (std::abs(px - cx) > radius || std::abs(py - cy) > radius) continue;
+                HBRUSH marker = CreateSolidBrush(colors[player.playerId % 6]);
+                HGDIOBJ previous = SelectObject(dc, marker);
+                SelectObject(dc, GetStockObject(NULL_PEN));
+                Ellipse(dc, px - 5, py - 5, px + 6, py + 6);
+                SelectObject(dc, previous);
+                DeleteObject(marker);
+                SetTextColor(dc, RGB(230, 235, 245));
+                const std::wstring id = std::to_wstring(player.playerId);
+                TextOutW(dc, px + 7, py - 8, id.c_str(), static_cast<int>(id.size()));
+            }
+        }
     }
 
     if (localValid && radar) {

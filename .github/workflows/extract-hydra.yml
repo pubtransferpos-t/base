@@ -1,5 +1,5 @@
 
-name: Extract Both Hydra Archives
+name: Extract All Hydra Sources
 
 on:
   workflow_dispatch:
@@ -28,10 +28,15 @@ jobs:
           mkdir -p Hydra-Native-Source
           unzip -oq HydraNativeRebuild-v32-RoleFix-applied.zip -d Hydra-Native-Source
 
-      - name: Commit extracted files
+      - name: Extract SickoMenu
+        run: |
+          mkdir -p SickoMenu-Source
+          unzip -oq SickoMenu-main.zip -d SickoMenu-Source
+
+      - name: Commit extracted sources
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Hydra-CSharp-Source Hydra-Native-Source
-          git commit -m "Extract both Hydra source archives" || true
+          git add Hydra-CSharp-Source Hydra-Native-Source SickoMenu-Source
+          git commit -m "Extract all three source projects" || true
           git push

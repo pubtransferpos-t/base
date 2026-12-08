@@ -9,6 +9,7 @@
 
 namespace hydra {
 FeatureHooks* FeatureHooks::active_ = nullptr;
+static bool ReadWorldPosition(const Il2CppRuntime& runtime, void* component, float (&out)[3]);
 
 namespace {
 // Logs once per call site the first time a detour actually runs, so the log proves hooks are live.
@@ -232,6 +233,8 @@ void FeatureHooks::Tick() {
     if (!runtime_ || !state_) return;
     SyncHooks();
     RefreshPlayerChoices();
+    state_->SetPrivateOrLocalSession(IsPrivateOrLocalGame());
+    if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
     ProcessNormalVotekick();
     ProcessWatchlistModeration();
     ProcessLobbyTimerExtension();
@@ -309,6 +312,10 @@ void FeatureHooks::RefreshPlayerChoices() {
     std::int32_t localOwnerId = -1;
     if (localPlayer) runtime_->GetValueField(localPlayer, "OwnerId", &localOwnerId, sizeof(localOwnerId));
 
+    float localPosition[3]{};
+    const bool localPositionValid = localPlayer && ReadWorldPosition(*runtime_, localPlayer, localPosition);
+    state_->SetLocalWorldPosition(localPosition[0], localPosition[1], localPositionValid);
+
     std::vector<PlayerChoice> snapshot;
     snapshot.reserve(static_cast<std::size_t>(count));
     for (std::int32_t i = 0; i < count; ++i) {
@@ -358,6 +365,12 @@ void FeatureHooks::RefreshPlayerChoices() {
         choice.friendCode = std::move(friendCode);
         choice.watchlistNote = std::move(note);
         choice.watchlisted = watchlisted;
+        bool isDead = false;
+        runtime_->GetValueField(data, "IsDead", &isDead, sizeof(isDead));
+        choice.isDead = isDead;
+        float worldPosition[3]{};
+        choice.hasWorldPosition = ReadWorldPosition(*runtime_, player, worldPosition);
+        if (choice.hasWorldPosition) { choice.worldX = worldPosition[0]; choice.worldY = worldPosition[1]; }
         if (matchedBy) choice.matchedBy = (std::strcmp(matchedBy, "PUID") == 0) ? L"PUID" : L"friend code";
         snapshot.push_back(std::move(choice));
     }

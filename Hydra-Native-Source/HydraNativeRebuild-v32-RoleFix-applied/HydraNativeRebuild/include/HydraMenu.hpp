@@ -11,10 +11,14 @@ private:
     static DWORD WINAPI ThreadProc(void* context);
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK OverlayWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK EspOverlayWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     void Run();
     void CreateOverlay();
     void UpdateOverlay();
     void PaintOverlay(HWND window);
+    void CreateEspOverlay();
+    void UpdateEspOverlay();
+    void PaintEspOverlay(HWND window);
     void BuildControls(HWND window);
     void Layout(HWND window);
     HWND AddControl(HWND parent, int section, const wchar_t* cls, const wchar_t* text, DWORD style,
@@ -33,6 +37,7 @@ private:
     HWND gameWindow_{};
     HWND menuWindow_{};
     HWND overlayWindow_{};
+    HWND espOverlayWindow_{};
     FeatureState* state_{};
     std::wstring configPath_;
     HANDLE thread_{};

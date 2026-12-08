@@ -153,6 +153,7 @@ constexpr SabotageTarget kSabotageTargets[] = {
 };
 constexpr wchar_t kMenuClass[] = L"HydraNativeMenuWindow";
 constexpr wchar_t kOverlayClass[] = L"HydraNativeTelemetryOverlay";
+constexpr wchar_t kEspOverlayClass[] = L"HydraNativeEspOverlay";
 constexpr int kCategory = 1001, kList = 1002, kToggle = 1003, kStatus = 1004;
 constexpr int kSpeedEdit = 1005, kSave = 1006, kMinLevelEdit = 1007, kSpoofLevelEdit = 1008, kSpectateIdEdit = 1009;
 constexpr int kSpoofVersionEdit = 1010, kSpoofPlatformEdit = 1011, kUseModdedProtocol = 1012, kAnticheat = 1013;
@@ -229,6 +230,7 @@ void NativeMenu::Run() {
         }
     }
     CreateOverlay();
+    CreateEspOverlay();
     RegisterHotKey(menuWindow_, 1, MOD_NOREPEAT, VK_F9);
     SetTimer(menuWindow_, kPlayerRefreshTimer, 200, nullptr);
     ShowWindow(menuWindow_, SW_HIDE);
@@ -239,6 +241,7 @@ void NativeMenu::Run() {
     }
     UnregisterHotKey(menuWindow_, 1);
     if (overlayWindow_) { DestroyWindow(overlayWindow_); overlayWindow_ = nullptr; }
+    if (espOverlayWindow_) { DestroyWindow(espOverlayWindow_); espOverlayWindow_ = nullptr; }
     if (font_) { DeleteObject(font_); font_ = nullptr; }
     menuWindow_ = nullptr;
 }
@@ -259,6 +262,7 @@ LRESULT CALLBACK NativeMenu::WindowProc(HWND window, UINT message, WPARAM wParam
         if (wParam == kPlayerRefreshTimer) {
             if (self->showing_) self->PopulatePlayers(window);
             self->UpdateOverlay();
+            self->UpdateEspOverlay();
         }
         return 0;
     case WM_HOTKEY:
@@ -693,6 +697,103 @@ void NativeMenu::PaintOverlay(HWND window) {
         TextOutW(dc, Scale(dpi_, 8), h - Scale(dpi_, 22), count.c_str(), static_cast<int>(count.size()));
     }
     SelectObject(dc, oldBrush);
+    EndPaint(window, &ps);
+}
+
+LRESULT CALLBACK NativeMenu::EspOverlayWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    NativeMenu* self = reinterpret_cast<NativeMenu*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (message == WM_NCCREATE) {
+        auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+        self = static_cast<NativeMenu*>(cs->lpCreateParams);
+        SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+    }
+    if (!self) return DefWindowProcW(window, message, wParam, lParam);
+    if (message == WM_ERASEBKGND) return 1;
+    if (message == WM_PAINT) { self->PaintEspOverlay(window); return 0; }
+    return DefWindowProcW(window, message, wParam, lParam);
+}
+
+void NativeMenu::CreateEspOverlay() {
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = &EspOverlayWindowProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = kEspOverlayClass;
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    RegisterClassExW(&wc);
+    espOverlayWindow_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT,
+        kEspOverlayClass, L"Hydra Native ESP", WS_POPUP, 0, 0, 1, 1,
+        gameWindow_, nullptr, wc.hInstance, this);
+    if (!espOverlayWindow_) { Log("ESP overlay window could not be created"); return; }
+    SetLayeredWindowAttributes(espOverlayWindow_, RGB(0, 0, 0), 0, LWA_COLORKEY);
+    Log("Local ESP overlay initialized (hidden until enabled in a private/local session).");
+}
+
+void NativeMenu::UpdateEspOverlay() {
+    if (!espOverlayWindow_ || !state_) return;
+    const bool enabled = state_->IsPrivateOrLocalSession() && state_->IsEnabled("ESP");
+    if (!enabled) {
+        if (IsWindowVisible(espOverlayWindow_)) ShowWindow(espOverlayWindow_, SW_HIDE);
+        return;
+    }
+    RECT client{};
+    if (!GetClientRect(gameWindow_, &client)) return;
+    POINT origin{client.left, client.top};
+    if (!ClientToScreen(gameWindow_, &origin)) return;
+    const int width = client.right - client.left, height = client.bottom - client.top;
+    if (width <= 0 || height <= 0) return;
+    SetWindowPos(espOverlayWindow_, HWND_TOPMOST, origin.x, origin.y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    InvalidateRect(espOverlayWindow_, nullptr, FALSE);
+}
+
+void NativeMenu::PaintEspOverlay(HWND window) {
+    PAINTSTRUCT ps{};
+    HDC dc = BeginPaint(window, &ps);
+    RECT rc{};
+    GetClientRect(window, &rc);
+    HBRUSH transparent = CreateSolidBrush(RGB(0, 0, 0));
+    FillRect(dc, &rc, transparent);
+    DeleteObject(transparent);
+    SetBkMode(dc, TRANSPARENT);
+    if (!state_ || !state_->IsPrivateOrLocalSession() || !state_->IsEnabled("ESP")) {
+        EndPaint(window, &ps);
+        return;
+    }
+
+    const auto players = state_->GetPlayerChoices();
+    float localX = 0.0f, localY = 0.0f;
+    const bool haveLocal = state_->GetLocalWorldPosition(localX, localY);
+    const COLORREF colors[] = {RGB(100,190,255), RGB(255,150,100), RGB(160,230,130),
+        RGB(220,160,255), RGB(255,220,110), RGB(110,220,210)};
+    for (const auto& player : players) {
+        if (!player.hasScreenPosition || player.screenX < 0.0f || player.screenY < 0.0f ||
+            player.screenX >= static_cast<float>(rc.right) || player.screenY >= static_cast<float>(rc.bottom)) continue;
+        const int x = static_cast<int>(player.screenX);
+        const int y = static_cast<int>(player.screenY);
+        const int boxWidth = 28, boxHeight = 52;
+        const int top = y - boxHeight;
+        const COLORREF color = player.isDead ? RGB(150, 150, 160) : colors[player.playerId % 6];
+        HPEN pen = CreatePen(PS_SOLID, 1, color);
+        HGDIOBJ oldPen = SelectObject(dc, pen);
+        HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
+        Rectangle(dc, x - boxWidth / 2, top, x + boxWidth / 2, y);
+        MoveToEx(dc, rc.right / 2, rc.bottom - 8, nullptr);
+        LineTo(dc, x, y);
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(pen);
+
+        SetTextColor(dc, color);
+        TextOutW(dc, x - boxWidth, top - Scale(dpi_, 18), player.playerName.c_str(),
+                 static_cast<int>(std::min<std::size_t>(player.playerName.size(), 24)));
+        if (haveLocal && player.hasWorldPosition) {
+            const float dx = player.worldX - localX, dy = player.worldY - localY;
+            const float distance = std::sqrt(dx * dx + dy * dy);
+            wchar_t distanceText[32]{};
+            swprintf_s(distanceText, L"%.1f m", distance);
+            TextOutW(dc, x - boxWidth / 2, y + 2, distanceText, static_cast<int>(wcslen(distanceText)));
+        }
+    }
     EndPaint(window, &ps);
 }
 

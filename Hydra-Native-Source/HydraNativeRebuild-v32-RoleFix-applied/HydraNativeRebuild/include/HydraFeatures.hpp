@@ -70,6 +70,8 @@ public:
     bool GetLocalWorldPosition(float& x, float& y) const;
     void SetPrivateOrLocalSession(bool value) noexcept { privateOrLocalSession_.store(value); }
     bool IsPrivateOrLocalSession() const noexcept { return privateOrLocalSession_.load(); }
+    void SetMeetingActive(bool value) noexcept { meetingActive_.store(value); }
+    bool IsMeetingActive() const noexcept { return meetingActive_.load(); }
     void RecordReplayFrame(std::uint64_t timestampMs);
     std::vector<ReplayFrame> GetReplayFrames() const;
     void ClearReplayFrames();
@@ -135,6 +137,7 @@ private:
     float localWorldX_{}, localWorldY_{};
     bool localWorldValid_{};
     std::atomic_bool privateOrLocalSession_{false};
+    std::atomic_bool meetingActive_{false};
     std::atomic<std::int32_t> pendingVotekickClientId_{-1};
     std::atomic<std::int32_t> pendingWatchlistModerationClientId_{-1};
     BotWatchlist botWatchlist_;

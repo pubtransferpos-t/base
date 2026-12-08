@@ -1,0 +1,37 @@
+
+name: Extract Both Hydra Archives
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Extract CSharp Hydra
+        run: |
+          mkdir -p Hydra-CSharp-Source
+          unzip -oq Hydra-main.zip -d Hydra-CSharp-Source
+
+      - name: Extract Native Hydra
+        run: |
+          mkdir -p Hydra-Native-Source
+          unzip -oq HydraNativeRebuild-v32-RoleFix-applied.zip -d Hydra-Native-Source
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Hydra-CSharp-Source Hydra-Native-Source
+          git commit -m "Extract both Hydra source archives" || true
+          git push

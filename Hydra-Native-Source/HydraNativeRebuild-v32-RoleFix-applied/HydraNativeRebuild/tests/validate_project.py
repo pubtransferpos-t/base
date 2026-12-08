@@ -185,17 +185,18 @@ def main() -> int:
     if not vent_row or vent_row[3] != "true":
         fail("VentAsCrewmate must be marked as a native module handler")
 
-    # Radar/replay are read-only, in-memory features and must remain private/local-only.
+    # Radar/replay are read-only, in-memory visuals. They must not inherit a blanket
+    # host/private-room gate; capture is enabled wherever local player transforms exist.
     for feature in ("Radar", "Replay"):
         row = next((r for r in module_rows if r[1] == feature), None)
         if not row or row[3] != "true":
             fail(f"{feature} must be registered as a native handler")
-    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or "else state_->ClearReplayFrames()" not in hooks_source:
-        fail("replay capture must be restricted to local/private sessions and cleared in public sessions")
-    if "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
-        fail("radar position capture must be gated to local/private sessions")
-    if "state_->IsPrivateOrLocalSession()" not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
-        fail("radar/replay overlay must be private/local guarded and click-through")
+    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or 'if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64())' not in hooks_source:
+        fail("replay capture must run whenever enabled and clear its history when disabled")
+    if "const bool allowLocalTelemetry = (localPlayer != nullptr);" not in hooks_source or "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
+        fail("radar position capture must depend on a live local player, not room privacy or host status")
+    if 'const bool enabled = state_->IsEnabled("Radar") || state_->IsEnabled("Replay");' not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
+        fail("radar/replay overlay must be click-through and independent of private-room status")
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
     if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
         fail("replay capture must be bounded to a maximum of five frames per second")

@@ -76,7 +76,14 @@ void FeatureState::RecordReplayFrame(std::uint64_t timestampMs) {
         timestampMs - replayFrames_.back().timestampMs < 200) {
         ReleaseSRWLockExclusive(&lock_); return;
     }
-    replayFrames_.push_back(ReplayFrame{timestampMs, localWorldX_, localWorldY_, playerChoices_});
+    ReplayFrame frame{};
+    frame.timestampMs = timestampMs;
+    frame.localX = localWorldX_;
+    frame.localY = localWorldY_;
+    frame.players.reserve(playerChoices_.size());
+    for (const auto& player : playerChoices_)
+        frame.players.push_back(ReplayPlayerPoint{player.playerId, player.worldX, player.worldY, player.hasWorldPosition});
+    replayFrames_.push_back(std::move(frame));
     if (replayFrames_.size() > 300)
         replayFrames_.erase(replayFrames_.begin(), replayFrames_.begin() + 25);
     ReleaseSRWLockExclusive(&lock_);

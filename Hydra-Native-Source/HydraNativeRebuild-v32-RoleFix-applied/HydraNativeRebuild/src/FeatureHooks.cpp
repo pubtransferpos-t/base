@@ -232,9 +232,11 @@ void FeatureHooks::Reset() noexcept { active_ = nullptr; runtime_ = nullptr; hoo
 void FeatureHooks::Tick() {
     if (!runtime_ || !state_) return;
     SyncHooks();
+    const bool privateOrLocal = IsPrivateOrLocalGame();
+    state_->SetPrivateOrLocalSession(privateOrLocal);
     RefreshPlayerChoices();
-    state_->SetPrivateOrLocalSession(IsPrivateOrLocalGame());
-    if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
+    if (privateOrLocal && state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
+    else state_->ClearReplayFrames();
     ProcessNormalVotekick();
     ProcessWatchlistModeration();
     ProcessLobbyTimerExtension();
@@ -298,12 +300,14 @@ void FeatureHooks::RefreshPlayerChoices() {
     if (!runtime_ || !state_) return;
     void* players = runtime_->GetStaticObjectField("Assembly-CSharp.dll", "", "PlayerControl", "AllPlayerControls");
     if (!players) {
+        state_->SetLocalWorldPosition(0.0f, 0.0f, false);
         state_->SetPlayerChoices({});
         return;
     }
 
     std::int32_t count = 0;
     if (!runtime_->InvokeInt(players, "get_Count", count) || count < 0 || count > 32) {
+        state_->SetLocalWorldPosition(0.0f, 0.0f, false);
         state_->SetPlayerChoices({});
         return;
     }
@@ -312,8 +316,9 @@ void FeatureHooks::RefreshPlayerChoices() {
     std::int32_t localOwnerId = -1;
     if (localPlayer) runtime_->GetValueField(localPlayer, "OwnerId", &localOwnerId, sizeof(localOwnerId));
 
+    const bool allowLocalTelemetry = state_->IsPrivateOrLocalSession();
     float localPosition[3]{};
-    const bool localPositionValid = localPlayer && ReadWorldPosition(*runtime_, localPlayer, localPosition);
+    const bool localPositionValid = allowLocalTelemetry && localPlayer && ReadWorldPosition(*runtime_, localPlayer, localPosition);
     state_->SetLocalWorldPosition(localPosition[0], localPosition[1], localPositionValid);
 
     std::vector<PlayerChoice> snapshot;
@@ -369,7 +374,7 @@ void FeatureHooks::RefreshPlayerChoices() {
         runtime_->GetValueField(data, "IsDead", &isDead, sizeof(isDead));
         choice.isDead = isDead;
         float worldPosition[3]{};
-        choice.hasWorldPosition = ReadWorldPosition(*runtime_, player, worldPosition);
+        choice.hasWorldPosition = allowLocalTelemetry && ReadWorldPosition(*runtime_, player, worldPosition);
         if (choice.hasWorldPosition) { choice.worldX = worldPosition[0]; choice.worldY = worldPosition[1]; }
         if (matchedBy) choice.matchedBy = (std::strcmp(matchedBy, "PUID") == 0) ? L"PUID" : L"friend code";
         snapshot.push_back(std::move(choice));

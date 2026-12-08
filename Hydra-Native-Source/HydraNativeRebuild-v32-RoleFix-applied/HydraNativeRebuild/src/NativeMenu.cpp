@@ -640,7 +640,7 @@ void NativeMenu::PaintOverlay(HWND window) {
             for (const auto& a : before.players) {
                 if (!a.hasWorldPosition) continue;
                 const auto b = std::find_if(after.players.begin(), after.players.end(),
-                    [&](const PlayerChoice& p) { return p.playerId == a.playerId && p.hasWorldPosition; });
+                    [&](const ReplayPlayerPoint& p) { return p.playerId == a.playerId && p.hasWorldPosition; });
                 if (b == after.players.end()) continue;
                 const float ax = static_cast<float>(cx) + (a.worldX - localX) * scale;
                 const float ay = static_cast<float>(cy) - (a.worldY - localY) * scale;

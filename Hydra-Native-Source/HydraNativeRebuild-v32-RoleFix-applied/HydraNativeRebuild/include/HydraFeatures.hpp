@@ -37,10 +37,16 @@ struct PlayerChoice {
     bool isDead{};
 };
 
+struct ReplayPlayerPoint {
+    std::uint8_t playerId{};
+    float worldX{}, worldY{};
+    bool hasWorldPosition{};
+};
+
 struct ReplayFrame {
     std::uint64_t timestampMs{};
     float localX{}, localY{};
-    std::vector<PlayerChoice> players;
+    std::vector<ReplayPlayerPoint> players;
 };
 
 const std::vector<ModuleInfo>& ModuleCatalog();

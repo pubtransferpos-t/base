@@ -155,7 +155,7 @@ def main() -> int:
             fail(f"Murder handler is missing required guard/source path: {required}")
     if "!localIsImpostor" not in murder_code or "if (!privateOrLocal)" not in murder_code or '"CmdCheckMurder"' not in murder_code:
         fail("Public-lobby Murder must require the actual Impostor role and use the normal CmdCheckMurder path")
-    if "server authority is not bypassed" not in murder_code:
+    if "server authorization" not in murder_code or "CmdCheckMurder" not in murder_code:
         fail("Public-lobby Murder must explicitly preserve server authority")
     vent_body = re.search(r'float __fastcall FeatureHooks::VentCanUse\(.*?\) \{(.*?)\n\}', hooks_source, re.S)
     if not vent_body or "CanVent" not in vent_body.group(1) or "fn(self, playerData, canUse, couldUse, method)" not in vent_body.group(1):

@@ -62,6 +62,8 @@ const std::vector<ModuleInfo>& ModuleCatalog() {
   {"Visuals", "SkipShhhAnimation", false, true, "Suppresses the Shhh intro animation."},
   {"Visuals", "SpectatePlayer", false, true, "Locally retargets Unity FollowerCamera to the configured player ID; -1 restores the local player."},
   {"Visuals", "Radar", false, true, "Read-only radar overlay using player positions already replicated to this client; works in any session where the game exposes player transforms."},
+  {"Visuals", "RadarShowGhosts", false, true, "Includes dead/ghost players in the radar display when their transforms are locally available."},
+  {"Visuals", "RadarDrawPlayerIcons", false, true, "Draws player ID markers on the radar instead of plain dots."},
   {"Visuals", "Replay", false, true, "In-memory movement trails sampled at up to five frames per second in any session where player transforms are available; nothing is written or uploaded."},
   {"Visuals", "HideRadarDuringMeetings", false, true, "Hides the radar overlay during active meetings without stopping replay capture."},
   {"Visuals", "ClearReplayAfterMeeting", false, true, "Clears the in-memory replay history when a meeting ends."},

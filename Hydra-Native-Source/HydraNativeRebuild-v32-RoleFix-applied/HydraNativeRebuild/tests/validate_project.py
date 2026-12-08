@@ -25,16 +25,16 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 66:
-        fail(f"expected 66 native modules in native catalog, found {len(module_rows)}")
+    if len(module_rows) != 68:
+        fail(f"expected 68 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
         fail(f"expected 13 routine catalog entries, found {len(routine_rows)}")
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 66:
-        fail(f"source module inventory expected 66 active/native-extension modules, found {len(active)}")
+    if len(active) != 68:
+        fail(f"source module inventory expected 68 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -202,6 +202,14 @@ def main() -> int:
     hide_radar_row = next((r for r in module_rows if r[1] == "HideRadarDuringMeetings"), None)
     if not hide_radar_row or hide_radar_row[3] != "true":
         fail("HideRadarDuringMeetings must be registered as an implemented native module")
+    for feature in ("RadarShowGhosts", "RadarDrawPlayerIcons"):
+        row = next((r for r in module_rows if r[1] == feature), None)
+        if not row or row[3] != "true":
+            fail(f"{feature} must be registered as an implemented native module")
+    if 'player.isDead && !state_->IsEnabled("RadarShowGhosts")' not in menu_source:
+        fail("RadarShowGhosts must filter ghost markers using the local player snapshot")
+    if 'state_->IsEnabled("RadarDrawPlayerIcons")' not in menu_source:
+        fail("RadarDrawPlayerIcons must switch radar markers to player IDs")
     for feature in ("ClearReplayAfterMeeting", "ReplayDrawPlayerIcons"):
         row = next((r for r in module_rows if r[1] == feature), None)
         if not row or row[3] != "true":

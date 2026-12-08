@@ -64,6 +64,8 @@ const std::vector<ModuleInfo>& ModuleCatalog() {
   {"Visuals", "Radar", false, true, "Read-only radar overlay using player positions already replicated to this client; works in any session where the game exposes player transforms."},
   {"Visuals", "Replay", false, true, "In-memory movement trails sampled at up to five frames per second in any session where player transforms are available; nothing is written or uploaded."},
   {"Visuals", "HideRadarDuringMeetings", false, true, "Hides the radar overlay during active meetings without stopping replay capture."},
+  {"Visuals", "ClearReplayAfterMeeting", false, true, "Clears the in-memory replay history when a meeting ends."},
+  {"Visuals", "ReplayDrawPlayerIcons", false, true, "Draws player markers and player IDs at their latest recorded replay positions."},
  }; return v; }
 const std::vector<RoutineInfo>& RoutineCatalog() {
  static const std::vector<RoutineInfo> v = {

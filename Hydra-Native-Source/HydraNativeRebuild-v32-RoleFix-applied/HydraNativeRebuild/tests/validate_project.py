@@ -25,16 +25,16 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 62:
-        fail(f"expected 62 native modules in native catalog, found {len(module_rows)}")
+    if len(module_rows) != 64:
+        fail(f"expected 64 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
         fail(f"expected 13 routine catalog entries, found {len(routine_rows)}")
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 62:
-        fail(f"source module inventory expected 62 active/native-extension modules, found {len(active)}")
+    if len(active) != 64:
+        fail(f"source module inventory expected 64 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -202,6 +202,17 @@ def main() -> int:
     hide_radar_row = next((r for r in module_rows if r[1] == "HideRadarDuringMeetings"), None)
     if not hide_radar_row or hide_radar_row[3] != "true":
         fail("HideRadarDuringMeetings must be registered as an implemented native module")
+    for feature in ("ClearReplayAfterMeeting", "ReplayDrawPlayerIcons"):
+        row = next((r for r in module_rows if r[1] == feature), None)
+        if not row or row[3] != "true":
+            fail(f"{feature} must be registered as an implemented native module")
+    feature_header = (ROOT / "include/HydraFeatures.hpp").read_text(encoding="utf-8")
+    if "SetClearReplayAfterMeeting" not in feature_header or "previous && !value && clearReplayAfterMeeting_.load()" not in feature_header:
+        fail("ClearReplayAfterMeeting must clear replay history on the meeting-end transition")
+    if 'state_->SetClearReplayAfterMeeting(state_->IsEnabled("ClearReplayAfterMeeting"));' not in hooks_source:
+        fail("ClearReplayAfterMeeting state must be synchronized on the Unity thread")
+    if 'if (state_->IsEnabled("ReplayDrawPlayerIcons") && !frames.empty())' not in menu_source or "player.playerId" not in menu_source:
+        fail("ReplayDrawPlayerIcons must render markers from the latest recorded replay frame")
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
     if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
         fail("replay capture must be bounded to a maximum of five frames per second")

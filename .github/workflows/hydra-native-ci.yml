@@ -5,11 +5,11 @@ on:
     branches:
       - "hydra-native/**"
     paths:
-      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuildRebuild/**"
+      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuild/**"
       - ".github/workflows/hydra-native-ci.yml"
   pull_request:
     paths:
-      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuildRebuild/**"
+      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuild/**"
       - ".github/workflows/hydra-native-ci.yml"
   workflow_dispatch:
 

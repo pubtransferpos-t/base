@@ -4,8 +4,8 @@ This is an audit snapshot, not a claim of completed feature parity. The source t
 
 ## Native catalog snapshot
 
-- Catalogued modules: 62
-- Marked implemented in the native catalog: 52
+- Catalogued modules: 64
+- Marked implemented in the native catalog: 54
 - Marked not implemented: 10
 
 ### Native catalog entries not marked implemented

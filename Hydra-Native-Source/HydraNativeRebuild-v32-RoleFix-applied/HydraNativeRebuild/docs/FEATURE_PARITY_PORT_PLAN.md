@@ -17,6 +17,7 @@ Status: audit and planning baseline; this document does not claim that missing f
 5. Audit each imported source file and every new dependency before integration.
 6. Do not copy bundled libraries wholesale; first establish whether they are required and review their licenses and security posture.
 7. Mark a feature implemented only when its UI, state, runtime behavior, cleanup, and validation are all present.
+8. Do not apply blanket host/private-lobby gates. Client-side read-only features should work wherever their local data is available; server-authoritative actions must use the game’s real permission checks.
 
 ## Feature families to reconcile
 
@@ -24,7 +25,7 @@ Status: audit and planning baseline; this document does not claim that missing f
 - Player information: player list, local history, watchlists, lobby/session metadata.
 - Visuals: ESP-style overlays, radar, replay visualization, zoom and camera utilities.
 - Debugging: logging, profiling, runtime diagnostics.
-- Gameplay helpers: task and role information, local/private-session utilities.
+- Gameplay helpers: task and role information, local utilities, and per-action permission-aware gameplay integrations.
 - Event handling: lifecycle events, player/role changes, votes and sabotage state.
 - Runtime integration: IL2CPP bindings, RPC metadata, hook lifecycle, version compatibility.
 

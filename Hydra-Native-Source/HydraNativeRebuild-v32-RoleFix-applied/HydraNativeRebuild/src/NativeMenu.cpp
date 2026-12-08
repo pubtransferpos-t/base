@@ -587,7 +587,9 @@ void NativeMenu::CreateOverlay() {
 
 void NativeMenu::UpdateOverlay() {
     if (!overlayWindow_ || !state_) return;
-    const bool enabled = state_->IsEnabled("Radar") || state_->IsEnabled("Replay");
+    const bool hideRadar = state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive();
+    const bool radarEnabled = state_->IsEnabled("Radar") && !hideRadar;
+    const bool enabled = radarEnabled || state_->IsEnabled("Replay");
     if (!enabled) {
         if (IsWindowVisible(overlayWindow_)) ShowWindow(overlayWindow_, SW_HIDE);
         return;
@@ -617,7 +619,8 @@ void NativeMenu::PaintOverlay(HWND window) {
     const int w = rc.right - rc.left, h = rc.bottom - rc.top;
     const int cx = w / 2, cy = h / 2;
     const int radius = Scale(dpi_, 104);
-    const bool radar = state_ && state_->IsEnabled("Radar");
+    const bool radar = state_ && state_->IsEnabled("Radar") &&
+        !(state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive());
     const bool replay = state_ && state_->IsEnabled("Replay");
     HPEN grid = CreatePen(PS_SOLID, 1, RGB(65, 75, 92));
     HGDIOBJ oldPen = SelectObject(dc, grid);

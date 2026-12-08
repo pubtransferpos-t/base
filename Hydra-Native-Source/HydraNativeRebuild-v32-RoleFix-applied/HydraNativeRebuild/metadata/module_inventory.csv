@@ -60,3 +60,4 @@ Visuals,SkipShhhAnimation,Active,modules/visuals/SkipShhhAnimation.cs,Native han
 Visuals,SpectatePlayer,Active,modules/visuals/SpectatePlayer.cs,Native handler implemented,False,Locally retargets Unity FollowerCamera to the configured player ID; -1 restores the local player.
 Visuals,Radar,Active,native-extension/Radar,Native handler implemented,False,"Read-only radar overlay using player positions already replicated to this client; works in any session where the game exposes player transforms."
 Visuals,Replay,Active,native-extension/Replay,Native handler implemented,False,"In-memory movement trails sampled at up to five frames per second in any session where player transforms are available; nothing is written or uploaded."
+Visuals,HideRadarDuringMeetings,Active,native-extension/HideRadarDuringMeetings,Native handler implemented,False,"Hides the radar overlay during active meetings without stopping replay capture."

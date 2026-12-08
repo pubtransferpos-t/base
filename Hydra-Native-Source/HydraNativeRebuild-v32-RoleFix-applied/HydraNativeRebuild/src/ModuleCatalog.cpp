@@ -66,6 +66,8 @@ const std::vector<ModuleInfo>& ModuleCatalog() {
   {"Visuals", "HideRadarDuringMeetings", false, true, "Hides the radar overlay during active meetings without stopping replay capture."},
   {"Visuals", "ClearReplayAfterMeeting", false, true, "Clears the in-memory replay history when a meeting ends."},
   {"Visuals", "ReplayDrawPlayerIcons", false, true, "Draws player markers and player IDs at their latest recorded replay positions."},
+  {"Visuals", "ReplayLast15Seconds", false, true, "Limits the displayed replay trail to the most recent fifteen seconds while retaining the full rolling capture."},
+  {"Visuals", "ShowTime", false, true, "Displays the local system clock in the native overlay."},
  }; return v; }
 const std::vector<RoutineInfo>& RoutineCatalog() {
  static const std::vector<RoutineInfo> v = {

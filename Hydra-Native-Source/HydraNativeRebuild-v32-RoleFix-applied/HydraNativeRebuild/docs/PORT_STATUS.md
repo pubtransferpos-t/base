@@ -13,9 +13,9 @@ This report describes the current checked-in C++ source. A catalog entry marked 
 
 ## Module inventory
 
-54 of 64 native catalog modules have handlers in this source (49 original Hydra modules plus five Sicko-derived visual modules/controls):
+56 of 66 native catalog modules have handlers in this source (49 original Hydra modules plus seven Sicko-derived visual modules/controls):
 
-BanMidGame, BlockLowLevels, DisableGameEnd, DisableMeetings, DisableSporeTriggers, DisableVentClean, DisableZipline, ExtendLobbyTimer, ChatLogger, AntiCrash, AntiKick, AntiOverload, BlockServerTeleports, BlockUnauthorizedUpdates, BypassDisconnectPenalty, ForceDTLS, MoveInVents, VentAsCrewmate, NoPhantomAnimation, NoShapeshiftAnimation, AlwaysShowTaskAnimations, NoLadderCooldown, NoZiplineCooldown, SpeedModifier, UnlimitedMeetings, UpdateStatsFreeplay, SpoofLevel, AutoReportBodies, DisableCloseDoors, AccurateDisconnectReason, AlwaysVisibleChat, Fullbright, NoSeekerAnimation, RealtimeVotes, ShowAnonymousVotes, ShowGhostMessages, ShowGhosts, ShowProtections, SkipShhhAnimation, SpectatePlayer, Radar, Replay, HideRadarDuringMeetings, ClearReplayAfterMeeting, ReplayDrawPlayerIcons.
+BanMidGame, BlockLowLevels, DisableGameEnd, DisableMeetings, DisableSporeTriggers, DisableVentClean, DisableZipline, ExtendLobbyTimer, ChatLogger, AntiCrash, AntiKick, AntiOverload, BlockServerTeleports, BlockUnauthorizedUpdates, BypassDisconnectPenalty, ForceDTLS, MoveInVents, VentAsCrewmate, NoPhantomAnimation, NoShapeshiftAnimation, AlwaysShowTaskAnimations, NoLadderCooldown, NoZiplineCooldown, SpeedModifier, UnlimitedMeetings, UpdateStatsFreeplay, SpoofLevel, AutoReportBodies, DisableCloseDoors, AccurateDisconnectReason, AlwaysVisibleChat, Fullbright, NoSeekerAnimation, RealtimeVotes, ShowAnonymousVotes, ShowGhostMessages, ShowGhosts, ShowProtections, SkipShhhAnimation, SpectatePlayer, Radar, Replay, HideRadarDuringMeetings, ClearReplayAfterMeeting, ReplayDrawPlayerIcons, ReplayLast15Seconds, ShowTime.
 
 The remaining 10 modules are catalogued but unavailable in the menu. Several depend on custom Hazel packet construction, host-authority bypass, identity spoofing, other-player manipulation, or game behaviors that cannot be safely mapped to this method-pointer bridge. The catalog contains per-feature reasons.
 
@@ -59,7 +59,7 @@ The remaining 10 modules are catalogued but unavailable in the menu. Several dep
 
 ## Validation and build status
 
-- RPC and SystemTypes byte ordinals are generated from the ordered fields in the supplied metadata dump and checked by `tests/validate_project.py`. The validator checks 64 module entries, 13 routine entries, 93 Harmony declarations / 83 unique method tokens, all additional native hook targets, 18 RPC check mappings, Visual Studio source file paths, and the absence of external mod/runtime dependencies.
+- RPC and SystemTypes byte ordinals are generated from the ordered fields in the supplied metadata dump and checked by `tests/validate_project.py`. The validator checks 66 module entries, 13 routine entries, 93 Harmony declarations / 83 unique method tokens, all additional native hook targets, 18 RPC check mappings, Visual Studio source file paths, and the absence of external mod/runtime dependencies.
 - Clang C++17 syntax-only parse passed for all project `.cpp` files with a temporary mocked Win32 header (`/tmp/winstub`).
 - This environment does not provide MSVC, Visual Studio, Windows SDK/linker, or a running Among Us client. No Windows DLL build or live game test has been performed.
 - The provided game archive identifies IL2CPP metadata v31 and UnityPlayer 2022.3.44f1. `Among Us.exe` and the in-game display version were not supplied.
@@ -74,12 +74,12 @@ The Players panel includes a confirmed `Murder selected player` action. It reval
 
 ## Sicko-derived local visual ports
 
-- Radar is a Win32 GDI overlay using world positions read from current IL2CPP player objects on Unity's game thread. It is read-only and click-through; it is available in any session where the client exposes player transforms, including public online matches.
-- Replay samples those positions into a bounded in-memory history (up to 300 frames, at most 5 samples per second) in any session where the client exposes player transforms. It draws recent movement trails in the radar overlay. History is not written to disk and is discarded when the DLL unloads.
+- Radar is a Win32 GDI overlay using player positions already available to the local client. It is read-only and click-through; it is available in any session where the client exposes player transforms, including public online matches.
+- Replay stores a bounded in-memory history of up to 300 frames (at most five samples per second) wherever player transforms are available. Nothing is written to disk or uploaded.
+- HideRadarDuringMeetings hides only the radar layer during active meetings; replay capture and replay display remain independent.
 - ClearReplayAfterMeeting discards the in-memory replay trail on the meeting-end transition when enabled.
-- ReplayDrawPlayerIcons draws markers and player IDs at positions in the latest captured replay frame, using the same locally available player-transform snapshot.
-- HideRadarDuringMeetings hides only the radar layer while a meeting is active; replay sampling and replay display remain independent of that option.
-- ClearReplayAfterMeeting discards the in-memory replay trail on the meeting-end transition when enabled.
-- ReplayDrawPlayerIcons draws markers and player IDs at positions in the latest captured replay frame, using the same locally available player-transform snapshot.
-- These five visual modules/controls reuse Hydra's existing runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
+- ReplayDrawPlayerIcons draws markers and player IDs at positions in the latest captured replay frame.
+- ReplayLast15Seconds limits the displayed trail to the latest fifteen seconds while retaining the full rolling capture buffer.
+- ShowTime adds a local system-clock readout to the overlay and does not require game or network data.
+- These seven visual modules/controls reuse Hydra's runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
 - These are native visual equivalents, not full reproductions of Sicko's map-textured radar or replay scrubber/export UI. Those presentation features remain parity gaps.

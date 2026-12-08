@@ -585,7 +585,10 @@ void FeatureHooks::ProcessMurderRequest() {
     // The private/local branch retains the original Hydra permission paths.
     const bool localIsImpostor = IsPlayerImpostor(localPlayer);
     if (!privateOrLocal) {
-        
+        if (!localIsImpostor) {
+            Log("Public-lobby murder rejected: only the actual Impostor may submit CheckMurder");
+            return;
+        }
         void* args[] = { target };
         std::string error;
         runtime_->InvokeByName(localPlayer, "CmdCheckMurder", 1, args, &error);

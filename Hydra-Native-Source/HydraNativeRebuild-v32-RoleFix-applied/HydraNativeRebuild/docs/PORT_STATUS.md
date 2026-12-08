@@ -19,6 +19,13 @@ AssignRoles, BanMidGame, BlockLowLevels, DisableGameEnd, DisableMeetings, Disabl
 
 The remaining 10 modules are catalogued but unavailable in the menu. Several depend on custom Hazel packet construction, host-authority bypass, identity spoofing, other-player manipulation, or game behaviors that cannot be safely mapped to this method-pointer bridge. The catalog contains per-feature reasons.
 
+## Kick / moderation path
+
+- The Players menu exposes separate Kick (host), Ban (host), and Submit vote controls.
+- Host Kick/Ban requests run on the game thread, require an online lobby, refresh the live player list, reject disconnected/stale selections and self-targeting, check AmongUsClient.CanBan, then call the game's ordinary InnerNetClient.KickPlayer(clientId, ban) API.
+- Non-host Submit vote submits one normal VoteBanSystem.CmdAddVote(clientId) request. The game decides whether the vote threshold is met and whether the target is removed.
+- A non-host forced-disconnect/anti-cheat exploit is not implemented. The UI does not describe a vote as a direct kick.
+
 ## Player moderation actions
 
 - The Players area now refreshes a live player list from `PlayerControl.AllPlayerControls` and can submit one normal vote-kick through the source-confirmed `VoteBanSystem.CmdAddVote(clientId)` method. The original Hydra `PlayersSection` calls the same method. Non-host players may submit an ordinary vote; the game's own vote count and authority rules determine whether the player is removed. This is not a direct ban and does not bypass the host/server.

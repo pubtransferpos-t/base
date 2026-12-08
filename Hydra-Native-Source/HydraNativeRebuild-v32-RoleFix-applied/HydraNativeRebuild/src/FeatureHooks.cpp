@@ -1439,6 +1439,14 @@ bool FeatureHooks::DoCrewmateKill() {
 
     
 
+    // Mirror Hydra's source permission branch: a non-host on a vanilla
+    // anti-cheat server must use the game's own command path; this native
+    // helper does not attempt to replace that path with a direct RPC.
+    if (!IsHost() && IsVanillaAnticheatPresent()) {
+        Log("NoKillChecks: vanilla anti-cheat enforces server authorization; direct murder RPC disabled for non-host");
+        return true;
+    }
+
     bool didSucceed = true;
     void* args[] = { target, &didSucceed };
     std::string error;

@@ -696,16 +696,22 @@ void NativeMenu::PaintOverlay(HWND window) {
         const COLORREF colors[] = {RGB(100,190,255), RGB(255,150,100), RGB(160,230,130),
             RGB(220,160,255), RGB(255,220,110), RGB(110,220,210)};
         for (const auto& player : players) {
-            if (!player.hasWorldPosition) continue;
+            if (!player.hasWorldPosition || (player.isDead && !state_->IsEnabled("RadarShowGhosts"))) continue;
             const int px = cx + static_cast<int>((player.worldX - localX) * scale);
             const int py = cy - static_cast<int>((player.worldY - localY) * scale);
             if (std::abs(px - cx) > radius || std::abs(py - cy) > radius) continue;
             HBRUSH dot = CreateSolidBrush(colors[player.playerId % 6]);
             HGDIOBJ previous = SelectObject(dc, dot);
             SelectObject(dc, GetStockObject(NULL_PEN));
-            Ellipse(dc, px - 4, py - 4, px + 5, py + 5);
+            const bool drawId = state_->IsEnabled("RadarDrawPlayerIcons");
+            const int markerRadius = drawId ? 6 : 4;
+            Ellipse(dc, px - markerRadius, py - markerRadius, px + markerRadius + 1, py + markerRadius + 1);
             SelectObject(dc, previous); DeleteObject(dot);
-            if (!player.isDead) {
+            if (drawId) {
+                SetTextColor(dc, RGB(230, 235, 245));
+                const std::wstring id = std::to_wstring(player.playerId);
+                TextOutW(dc, px + 8, py - 8, id.c_str(), static_cast<int>(id.size()));
+            } else if (!player.isDead) {
                 SetTextColor(dc, RGB(230, 235, 245));
                 TextOutW(dc, px + 6, py - 7, player.playerName.c_str(),
                          static_cast<int>(std::min<std::size_t>(player.playerName.size(), 24)));

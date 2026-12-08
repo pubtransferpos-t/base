@@ -190,8 +190,10 @@ def main() -> int:
         row = next((r for r in module_rows if r[1] == feature), None)
         if not row or row[3] != "true":
             fail(f"{feature} must be registered as a native handler")
-    if "SetPrivateOrLocalSession(IsPrivateOrLocalGame())" not in hooks_source:
-        fail("radar/replay session guard is not updated from the game session mode")
+    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or "else state_->ClearReplayFrames()" not in hooks_source:
+        fail("replay capture must be restricted to local/private sessions and cleared in public sessions")
+    if "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
+        fail("radar position capture must be gated to local/private sessions")
     if "state_->IsPrivateOrLocalSession()" not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
         fail("radar/replay overlay must be private/local guarded and click-through")
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")

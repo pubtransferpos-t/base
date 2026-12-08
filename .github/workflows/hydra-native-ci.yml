@@ -1,0 +1,64 @@
+name: Hydra Native CI
+
+on:
+  push:
+    branches:
+      - "hydra-native/**"
+    paths:
+      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuild/**"
+      - ".github/workflows/hydra-native-ci.yml"
+  pull_request:
+    paths:
+      - "Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNativeRebuild/**"
+      - ".github/workflows/hydra-native-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Validate metadata, feature catalog, and offline API policy
+        working-directory: Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNative
+        shell: pwsh
+        run: python tests/validate_project.py
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Release x64
+        working-directory: Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNative
+        shell: pwsh
+        run: msbuild HydraNative.sln /m /v:minimal /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143
+
+      - name: Inspect native DLL imports
+        working-directory: Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNative
+        shell: pwsh
+        run: |
+          dumpbin /imports x64/Release/HydraNative.dll | Out-File -Encoding utf8 imports.txt
+          $imports = Get-Content imports.txt -Raw
+          $blocked = @("WINHTTP.dll", "WININET.dll", "URLMON.dll", "WS2_32.dll", "WSOCK32.dll")
+          foreach ($name in $blocked) {
+            if ($imports -match [regex]::Escape($name)) {
+              throw "Unexpected network library import found: $name"
+            }
+          }
+
+      - name: Upload HydraNative.dll and import report
+        uses: actions/upload-artifact@v4
+        with:
+          name: HydraNative-Release-x64
+          path: |
+            Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNative/x64/Release/HydraNative.dll
+            Hydra-Native-Source/HydraNativeRebuild-v32-RoleFix-applied/HydraNative/imports.txt
+          if-no-files-found: error

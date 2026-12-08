@@ -191,7 +191,7 @@ def main() -> int:
         row = next((r for r in module_rows if r[1] == feature), None)
         if not row or row[3] != "true":
             fail(f"{feature} must be registered as a native handler")
-    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or 'if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64())' not in hooks_source:
+    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or 'if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64())' not in hooks_source or 'else state_->ClearReplayFrames();' not in hooks_source:
         fail("replay capture must run whenever enabled and clear its history when disabled")
     if "const bool allowLocalTelemetry = (localPlayer != nullptr);" not in hooks_source or "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
         fail("radar position capture must depend on a live local player, not room privacy or host status")
@@ -199,6 +199,9 @@ def main() -> int:
         fail("radar/replay overlay must be click-through and independent of private-room status")
     if 'state_->SetMeetingActive(MeetingActive());' not in hooks_source or 'state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive()' not in menu_source:
         fail("HideRadarDuringMeetings must track active meeting state and hide only the radar layer")
+    hide_radar_row = next((r for r in module_rows if r[1] == "HideRadarDuringMeetings"), None)
+    if not hide_radar_row or hide_radar_row[3] != "true":
+        fail("HideRadarDuringMeetings must be registered as an implemented native module")
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
     if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
         fail("replay capture must be bounded to a maximum of five frames per second")

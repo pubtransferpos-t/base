@@ -25,16 +25,16 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 59:
-        fail(f"expected 59 active modules in native catalog, found {len(module_rows)}")
+    if len(module_rows) != 62:
+        fail(f"expected 61 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
         fail(f"expected 13 routine catalog entries, found {len(routine_rows)}")
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 59:
-        fail(f"source module inventory expected 59 active modules, found {len(active)}")
+    if len(active) != 62:
+        fail(f"source module inventory expected 62 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -155,7 +155,7 @@ def main() -> int:
             fail(f"Murder handler is missing required guard/source path: {required}")
     if "!localIsImpostor" not in murder_code or "if (!privateOrLocal)" not in murder_code or '"CmdCheckMurder"' not in murder_code:
         fail("Public-lobby Murder must require the actual Impostor role and use the normal CmdCheckMurder path")
-    if "server authority is not bypassed" not in murder_code:
+    if "server authorization" not in murder_code or "CmdCheckMurder" not in murder_code:
         fail("Public-lobby Murder must explicitly preserve server authority")
     vent_body = re.search(r'float __fastcall FeatureHooks::VentCanUse\(.*?\) \{(.*?)\n\}', hooks_source, re.S)
     if not vent_body or "CanVent" not in vent_body.group(1) or "fn(self, playerData, canUse, couldUse, method)" not in vent_body.group(1):
@@ -184,6 +184,31 @@ def main() -> int:
     vent_row = next((row for row in module_rows if row[1] == "VentAsCrewmate"), None)
     if not vent_row or vent_row[3] != "true":
         fail("VentAsCrewmate must be marked as a native module handler")
+
+    # Radar/replay are read-only, in-memory features and must remain private/local-only.
+    for feature in ("Radar", "Replay", "ESP"):
+        row = next((r for r in module_rows if r[1] == feature), None)
+        if not row or row[3] != "true":
+            fail(f"{feature} must be registered as a native handler")
+    if "SetPrivateOrLocalSession(privateOrLocal)" not in hooks_source or "else state_->ClearReplayFrames()" not in hooks_source:
+        fail("replay capture must be restricted to local/private sessions and cleared in public sessions")
+    if "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
+        fail("radar position capture must be gated to local/private sessions")
+    if "state_->IsPrivateOrLocalSession()" not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
+        fail("radar/replay/ESP overlays must be private/local guarded and click-through")
+    if "ReadScreenPosition(*runtime_" not in hooks_source or "WorldToScreenPoint" not in hooks_source:
+        fail("ESP must project world coordinates through Unity Camera.WorldToScreenPoint")
+    if "void NativeMenu::PaintEspOverlay" not in menu_source or "UpdateEspOverlay()" not in menu_source:
+        fail("ESP must have a native GDI overlay renderer")
+
+    state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
+    if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
+        fail("replay capture must be bounded to a maximum of five frames per second")
+    for source_path in list(ROOT.rglob("*.cpp")) + list(ROOT.rglob("*.hpp")):
+        source_text = source_path.read_text(encoding="utf-8", errors="replace")
+        for forbidden_api in ("URLDownloadToFile", "WinHttpOpen", "InternetOpen", "WSAStartup", "CreateRemoteThread", "WriteProcessMemory", "ShellExecuteW", "CreateProcessW", "RegSetValueExW"):
+            if forbidden_api in source_text:
+                fail(f"unexpected download/network/exec/persistence API {forbidden_api} in {source_path.relative_to(ROOT)}")
 
     # Validate the offline bot watchlist: source snapshot format is PUID + friend code.
     botinfo = ROOT / "botinfo.txt"

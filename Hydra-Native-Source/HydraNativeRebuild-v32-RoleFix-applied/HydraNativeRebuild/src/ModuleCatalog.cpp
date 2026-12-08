@@ -61,6 +61,9 @@ const std::vector<ModuleInfo>& ModuleCatalog() {
   {"Visuals", "ShowProtections", false, true, "Forces guardian-protection visibility in TurnOnProtection calls."},
   {"Visuals", "SkipShhhAnimation", false, true, "Suppresses the Shhh intro animation."},
   {"Visuals", "SpectatePlayer", false, true, "Locally retargets Unity FollowerCamera to the configured player ID; -1 restores the local player."},
+  {"Visuals", "Radar", false, true, "Private/local-only, read-only radar overlay showing nearby player positions from local game state."},
+  {"Visuals", "Replay", false, true, "Private/local-only, in-memory 60-second movement trail sampled at up to five frames per second; nothing is written or uploaded."},
+  {"Visuals", "ESP", false, true, "Private/local-only screen-space player boxes, tracers, names and distance using Unity Camera.WorldToScreenPoint."},
  }; return v; }
 const std::vector<RoutineInfo>& RoutineCatalog() {
  static const std::vector<RoutineInfo> v = {

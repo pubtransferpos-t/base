@@ -9,6 +9,10 @@
 
 namespace hydra {
 FeatureHooks* FeatureHooks::active_ = nullptr;
+static bool ReadWorldPosition(const Il2CppRuntime& runtime, void* component, float (&out)[3]);
+static bool ReadScreenPosition(const Il2CppRuntime& runtime, void* camera, const float (&world)[3],
+                               float clientWidth, float clientHeight, float (&out)[2]);
+static bool GetUnityClientSize(float& width, float& height);
 
 namespace {
 // Logs once per call site the first time a detour actually runs, so the log proves hooks are live.
@@ -231,7 +235,11 @@ void FeatureHooks::Reset() noexcept { active_ = nullptr; runtime_ = nullptr; hoo
 void FeatureHooks::Tick() {
     if (!runtime_ || !state_) return;
     SyncHooks();
+    const bool privateOrLocal = IsPrivateOrLocalGame();
+    state_->SetPrivateOrLocalSession(privateOrLocal);
     RefreshPlayerChoices();
+    if (privateOrLocal && state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
+    else state_->ClearReplayFrames();
     ProcessNormalVotekick();
     ProcessWatchlistModeration();
     ProcessLobbyTimerExtension();
@@ -295,12 +303,14 @@ void FeatureHooks::RefreshPlayerChoices() {
     if (!runtime_ || !state_) return;
     void* players = runtime_->GetStaticObjectField("Assembly-CSharp.dll", "", "PlayerControl", "AllPlayerControls");
     if (!players) {
+        state_->SetLocalWorldPosition(0.0f, 0.0f, false);
         state_->SetPlayerChoices({});
         return;
     }
 
     std::int32_t count = 0;
     if (!runtime_->InvokeInt(players, "get_Count", count) || count < 0 || count > 32) {
+        state_->SetLocalWorldPosition(0.0f, 0.0f, false);
         state_->SetPlayerChoices({});
         return;
     }
@@ -308,6 +318,19 @@ void FeatureHooks::RefreshPlayerChoices() {
     void* localPlayer = runtime_->GetStaticObjectField("Assembly-CSharp.dll", "", "PlayerControl", "LocalPlayer");
     std::int32_t localOwnerId = -1;
     if (localPlayer) runtime_->GetValueField(localPlayer, "OwnerId", &localOwnerId, sizeof(localOwnerId));
+
+    const bool allowLocalTelemetry = state_->IsPrivateOrLocalSession();
+    float localPosition[3]{};
+    const bool localPositionValid = allowLocalTelemetry && localPlayer && ReadWorldPosition(*runtime_, localPlayer, localPosition);
+    float clientWidth = 0.0f, clientHeight = 0.0f;
+    void* camera = nullptr;
+    if (allowLocalTelemetry && GetUnityClientSize(clientWidth, clientHeight)) {
+        void* cameraClass = runtime_->FindClass("UnityEngine.CoreModule.dll", "UnityEngine", "Camera");
+        const void* getMain = cameraClass ? runtime_->FindMethodByName(cameraClass, "get_main", 0) : nullptr;
+        camera = getMain ? runtime_->Invoke(getMain, nullptr, nullptr) : nullptr;
+        if (!camera) LogOnce("ESP: UnityEngine.Camera.main unavailable; screen-space ESP is disabled for this game build");
+    }
+    state_->SetLocalWorldPosition(localPosition[0], localPosition[1], localPositionValid);
 
     std::vector<PlayerChoice> snapshot;
     snapshot.reserve(static_cast<std::size_t>(count));
@@ -358,6 +381,22 @@ void FeatureHooks::RefreshPlayerChoices() {
         choice.friendCode = std::move(friendCode);
         choice.watchlistNote = std::move(note);
         choice.watchlisted = watchlisted;
+        bool isDead = false;
+        runtime_->GetValueField(data, "IsDead", &isDead, sizeof(isDead));
+        choice.isDead = isDead;
+        float worldPosition[3]{};
+        choice.hasWorldPosition = allowLocalTelemetry && ReadWorldPosition(*runtime_, player, worldPosition);
+        if (choice.hasWorldPosition) {
+            choice.worldX = worldPosition[0];
+            choice.worldY = worldPosition[1];
+            float screenPosition[2]{};
+            choice.hasScreenPosition = camera && ReadScreenPosition(*runtime_, camera, worldPosition,
+                clientWidth, clientHeight, screenPosition);
+            if (choice.hasScreenPosition) {
+                choice.screenX = screenPosition[0];
+                choice.screenY = screenPosition[1];
+            }
+        }
         if (matchedBy) choice.matchedBy = (std::strcmp(matchedBy, "PUID") == 0) ? L"PUID" : L"friend code";
         snapshot.push_back(std::move(choice));
     }
@@ -567,7 +606,10 @@ void FeatureHooks::ProcessMurderRequest() {
     // The private/local branch retains the original Hydra permission paths.
     const bool localIsImpostor = IsPlayerImpostor(localPlayer);
     if (!privateOrLocal) {
-        
+        if (!localIsImpostor) {
+            Log("Public-lobby murder rejected: only the actual Impostor may submit CheckMurder");
+            return;
+        }
         void* args[] = { target };
         std::string error;
         runtime_->InvokeByName(localPlayer, "CmdCheckMurder", 1, args, &error);
@@ -1235,6 +1277,35 @@ void __fastcall FeatureHooks::ShipRpcUpdateSystem(void* self, std::int32_t syste
     fn(self, systemType, amount, method);
 }
 
+static bool GetUnityClientSize(float& width, float& height) {
+    HWND window = FindWindowW(L"UnityWndClass", nullptr);
+    DWORD processId = 0;
+    if (!window || GetWindowThreadProcessId(window, &processId) != GetCurrentThreadId() ||
+        processId != GetCurrentProcessId()) return false;
+    RECT client{};
+    if (!GetClientRect(window, &client) || client.right <= 0 || client.bottom <= 0) return false;
+    width = static_cast<float>(client.right);
+    height = static_cast<float>(client.bottom);
+    return true;
+}
+
+// Camera.WorldToScreenPoint returns bottom-left-origin screen coordinates; convert to client coordinates.
+static bool ReadScreenPosition(const Il2CppRuntime& runtime, void* camera, const float (&world)[3],
+                               float clientWidth, float clientHeight, float (&out)[2]) {
+    if (!camera || !runtime.Functions().object_unbox || clientWidth <= 0.0f || clientHeight <= 0.0f) return false;
+    float position[3] = {world[0], world[1], world[2]};
+    void* args[] = { position };
+    void* boxed = runtime.InvokeByName(camera, "WorldToScreenPoint", 1, args);
+    const float* projected = boxed ? static_cast<const float*>(runtime.Functions().object_unbox(boxed)) : nullptr;
+    if (!projected || !std::isfinite(projected[0]) || !std::isfinite(projected[1]) ||
+        !std::isfinite(projected[2]) || projected[2] <= 0.1f ||
+        projected[0] < 0.0f || projected[0] >= clientWidth ||
+        projected[1] < 0.0f || projected[1] >= clientHeight) return false;
+    out[0] = projected[0];
+    out[1] = clientHeight - projected[1];
+    return true;
+}
+
 // Reads a Transform's world position (Vector3 boxed by the runtime).
 static bool ReadWorldPosition(const Il2CppRuntime& runtime, void* component, float (&out)[3]) {
     if (!component || !runtime.Functions().object_unbox) return false;
@@ -1417,6 +1488,14 @@ bool FeatureHooks::DoCrewmateKill() {
     if (!targetData || !runtime_->GetValueField(targetData, "IsDead", &dead, sizeof(dead)) || dead) return true;
 
     
+
+    // Mirror Hydra's source permission branch: a non-host on a vanilla
+    // anti-cheat server must use the game's own command path; this native
+    // helper does not attempt to replace that path with a direct RPC.
+    if (!IsHost() && IsVanillaAnticheatPresent()) {
+        Log("NoKillChecks: vanilla anti-cheat enforces server authorization; direct murder RPC disabled for non-host");
+        return true;
+    }
 
     bool didSucceed = true;
     void* args[] = { target, &didSucceed };

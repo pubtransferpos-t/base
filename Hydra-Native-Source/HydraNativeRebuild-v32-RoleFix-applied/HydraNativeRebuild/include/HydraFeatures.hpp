@@ -2,6 +2,7 @@
 #include "HydraRuntime.hpp"
 #include "BotWatchlist.hpp"
 #include <atomic>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,23 @@ struct PlayerChoice {
     std::wstring watchlistNote;
     bool watchlisted{};
     std::wstring matchedBy;
+    float worldX{}, worldY{};
+    float screenX{}, screenY{};
+    bool hasWorldPosition{};
+    bool hasScreenPosition{};
+    bool isDead{};
+};
+
+struct ReplayPlayerPoint {
+    std::uint8_t playerId{};
+    float worldX{}, worldY{};
+    bool hasWorldPosition{};
+};
+
+struct ReplayFrame {
+    std::uint64_t timestampMs{};
+    float localX{}, localY{};
+    std::vector<ReplayPlayerPoint> players;
 };
 
 const std::vector<ModuleInfo>& ModuleCatalog();
@@ -50,6 +68,13 @@ public:
     bool IsHookDisabled(const std::string& typeAndMethod) const;
     void SetPlayerChoices(std::vector<PlayerChoice> choices);
     std::vector<PlayerChoice> GetPlayerChoices() const;
+    void SetLocalWorldPosition(float x, float y, bool valid);
+    bool GetLocalWorldPosition(float& x, float& y) const;
+    void SetPrivateOrLocalSession(bool value) noexcept { privateOrLocalSession_.store(value); }
+    bool IsPrivateOrLocalSession() const noexcept { return privateOrLocalSession_.load(); }
+    void RecordReplayFrame(std::uint64_t timestampMs);
+    std::vector<ReplayFrame> GetReplayFrames() const;
+    void ClearReplayFrames();
     // Menu -> game thread: index into kRoleChoices of the local role to apply (-1 = none).
     void QueueRoleChange(std::int32_t index) noexcept { pendingRole_.store(index); }
     std::int32_t TakeRoleChange() noexcept { return pendingRole_.exchange(-1); }
@@ -108,6 +133,10 @@ private:
     struct State { std::string name; bool enabled; bool implemented; };
     std::vector<State> states_;
     std::vector<PlayerChoice> playerChoices_;
+    std::vector<ReplayFrame> replayFrames_;
+    float localWorldX_{}, localWorldY_{};
+    bool localWorldValid_{};
+    std::atomic_bool privateOrLocalSession_{false};
     std::atomic<std::int32_t> pendingVotekickClientId_{-1};
     std::atomic<std::int32_t> pendingWatchlistModerationClientId_{-1};
     BotWatchlist botWatchlist_;

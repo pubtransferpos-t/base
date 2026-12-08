@@ -55,6 +55,53 @@ std::vector<PlayerChoice> FeatureState::GetPlayerChoices() const {
     return copy;
 }
 
+void FeatureState::SetLocalWorldPosition(float x, float y, bool valid) {
+    AcquireSRWLockExclusive(&lock_);
+    localWorldX_ = x; localWorldY_ = y; localWorldValid_ = valid;
+    ReleaseSRWLockExclusive(&lock_);
+}
+
+bool FeatureState::GetLocalWorldPosition(float& x, float& y) const {
+    AcquireSRWLockShared(&lock_);
+    const bool valid = localWorldValid_;
+    x = localWorldX_; y = localWorldY_;
+    ReleaseSRWLockShared(&lock_);
+    return valid;
+}
+
+void FeatureState::RecordReplayFrame(std::uint64_t timestampMs) {
+    AcquireSRWLockExclusive(&lock_);
+    if (!localWorldValid_) { ReleaseSRWLockExclusive(&lock_); return; }
+    if (!replayFrames_.empty() && timestampMs >= replayFrames_.back().timestampMs &&
+        timestampMs - replayFrames_.back().timestampMs < 200) {
+        ReleaseSRWLockExclusive(&lock_); return;
+    }
+    ReplayFrame frame{};
+    frame.timestampMs = timestampMs;
+    frame.localX = localWorldX_;
+    frame.localY = localWorldY_;
+    frame.players.reserve(playerChoices_.size());
+    for (const auto& player : playerChoices_)
+        frame.players.push_back(ReplayPlayerPoint{player.playerId, player.worldX, player.worldY, player.hasWorldPosition});
+    replayFrames_.push_back(std::move(frame));
+    if (replayFrames_.size() > 300)
+        replayFrames_.erase(replayFrames_.begin(), replayFrames_.begin() + 25);
+    ReleaseSRWLockExclusive(&lock_);
+}
+
+std::vector<ReplayFrame> FeatureState::GetReplayFrames() const {
+    AcquireSRWLockShared(&lock_);
+    auto copy = replayFrames_;
+    ReleaseSRWLockShared(&lock_);
+    return copy;
+}
+
+void FeatureState::ClearReplayFrames() {
+    AcquireSRWLockExclusive(&lock_);
+    replayFrames_.clear();
+    ReleaseSRWLockExclusive(&lock_);
+}
+
 bool FeatureState::QueueNormalVotekick(std::int32_t clientId) noexcept {
     if (clientId < 0 || clientId > 65535) return false;
     std::int32_t expected = -1;

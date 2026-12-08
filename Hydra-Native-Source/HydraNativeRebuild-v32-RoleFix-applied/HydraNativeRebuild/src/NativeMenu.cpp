@@ -720,7 +720,8 @@ void NativeMenu::PaintOverlay(HWND window) {
         SYSTEMTIME localTime{};
         GetLocalTime(&localTime);
         wchar_t clockText[16]{};
-        swprintf_s(clockText, L"%02u:%02u:%02u", localTime.wHour, localTime.wMinute, localTime.wSecond);
+        swprintf_s(clockText, L"%02u:%02u:%02u", static_cast<unsigned>(localTime.wHour),
+                   static_cast<unsigned>(localTime.wMinute), static_cast<unsigned>(localTime.wSecond));
         TextOutW(dc, Scale(dpi_, 8), Scale(dpi_, 26), clockText, static_cast<int>(wcslen(clockText)));
     }
     if (!localValid && (radar || replay)) {

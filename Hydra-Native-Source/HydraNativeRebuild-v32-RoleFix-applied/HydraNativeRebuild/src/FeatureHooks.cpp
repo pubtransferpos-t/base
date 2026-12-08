@@ -762,18 +762,49 @@ void FeatureHooks::ProcessHostKick() {
     std::int32_t clientId = -1;
     bool ban = false;
     if (!state_->TakeHostKick(clientId, ban)) return;
+
+    // Moderation requests are valid only while connected to an online lobby.
+    if (!IsOnlineGame() || !IsInLobby()) {
+        Log("Kick rejected: join an online lobby first");
+        return;
+    }
+
+    // Refresh on the Unity/game thread immediately before invoking the game API.
+    // This prevents a stale menu selection from targeting a different player.
+    RefreshPlayerChoices();
+    const auto players = state_->GetPlayerChoices();
+    const auto target = std::find_if(players.begin(), players.end(), [clientId](const PlayerChoice& player) {
+        return player.clientId == clientId;
+    });
+    if (target == players.end()) {
+        Log("Kick rejected: selected player is no longer connected");
+        return;
+    }
+
     void* client = runtime_->GetStaticObjectField("Assembly-CSharp.dll", "", "AmongUsClient", "Instance");
     bool canBan = false;
     if (!client || !runtime_->InvokeBool(client, "CanBan", canBan) || !canBan) {
-        Log("Kick rejected: only the lobby host can kick or ban. Use \"Submit vote\" to start a normal votekick instead.");
+        Log("Kick rejected: only the lobby host can kick or ban. Use \"Submit vote\" for the normal game vote.");
         return;
     }
+
     std::int32_t ownId = -2;
-    runtime_->GetValueField(client, "ClientId", &ownId, sizeof(ownId));
-    if (clientId == ownId) { Log("Kick rejected: that is your own client"); return; }
+    if (!runtime_->GetValueField(client, "ClientId", &ownId, sizeof(ownId))) {
+        Log("Kick rejected: could not identify the local client");
+        return;
+    }
+    if (clientId == ownId) {
+        Log("Kick rejected: that is your own client");
+        return;
+    }
+
     void* innerNetClass = runtime_->FindClass("Assembly-CSharp.dll", "InnerNet", "InnerNetClient");
     const void* kickPlayer = innerNetClass ? runtime_->FindMethodByName(innerNetClass, "KickPlayer", 2) : nullptr;
-    if (!kickPlayer) { Log("Kick failed: InnerNetClient.KickPlayer(int, bool) was not found"); return; }
+    if (!kickPlayer) {
+        Log("Kick failed: InnerNetClient.KickPlayer(int, bool) was not found");
+        return;
+    }
+
     void* args[] = { &clientId, &ban };
     std::string error;
     runtime_->Invoke(kickPlayer, client, args, &error);

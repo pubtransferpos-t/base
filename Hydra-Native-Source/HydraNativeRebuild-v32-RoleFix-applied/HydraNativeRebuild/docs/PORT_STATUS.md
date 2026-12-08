@@ -74,7 +74,7 @@ The Players panel includes a confirmed `Murder selected player` action. It reval
 
 ## Sicko-derived local visual ports
 
-- Radar is a Win32 GDI overlay using world positions read from current IL2CPP player objects on Unity's game thread. It is read-only, click-through, and only shown when the game reports Freeplay, local game, or a private online lobby.
-- Replay samples those positions into a bounded in-memory history (up to 300 frames, at most 5 samples per second). It draws recent movement trails in the radar overlay. History is not written to disk and is discarded when the DLL unloads.
+- Radar is a Win32 GDI overlay using world positions read from current IL2CPP player objects on Unity's game thread. It is read-only and click-through; it is available in any session where the client exposes player transforms, including public online matches.
+- Replay samples those positions into a bounded in-memory history (up to 300 frames, at most 5 samples per second) in any session where the client exposes player transforms. It draws recent movement trails in the radar overlay. History is not written to disk and is discarded when the DLL unloads.
 - Both features reuse Hydra's existing runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
 - These are native visual equivalents, not full reproductions of Sicko's map-textured radar or replay scrubber/export UI. Those presentation features remain parity gaps.

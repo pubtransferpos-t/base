@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cwchar>
 #include <cstdlib>
+#include <cmath>
 #include <iterator>
 
 #include <uxtheme.h>

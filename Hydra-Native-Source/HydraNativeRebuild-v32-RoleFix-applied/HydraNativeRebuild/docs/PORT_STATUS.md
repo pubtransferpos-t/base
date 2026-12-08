@@ -13,7 +13,7 @@ This report describes the current checked-in C++ source. A catalog entry marked 
 
 ## Module inventory
 
-44 of 59 active Hydra modules have native handlers in this source:
+51 of 61 native catalog modules have handlers in this source (49 original Hydra modules plus two Sicko-derived local visual modules):
 
 BanMidGame, BlockLowLevels, DisableGameEnd, DisableMeetings, DisableSporeTriggers, DisableVentClean, DisableZipline, ExtendLobbyTimer, ChatLogger, AntiCrash, AntiKick, AntiOverload, BlockServerTeleports, BlockUnauthorizedUpdates, BypassDisconnectPenalty, ForceDTLS, MoveInVents, VentAsCrewmate, NoPhantomAnimation, NoShapeshiftAnimation, AlwaysShowTaskAnimations, NoLadderCooldown, NoZiplineCooldown, SpeedModifier, UnlimitedMeetings, UpdateStatsFreeplay, SpoofLevel, AutoReportBodies, DisableCloseDoors, AccurateDisconnectReason, AlwaysVisibleChat, Fullbright, NoSeekerAnimation, RealtimeVotes, ShowAnonymousVotes, ShowGhostMessages, ShowGhosts, ShowProtections, SkipShhhAnimation, SpectatePlayer.
 
@@ -59,7 +59,7 @@ The remaining 18 modules are catalogued but unavailable in the menu. Several dep
 
 ## Validation and build status
 
-- RPC and SystemTypes byte ordinals are generated from the ordered fields in the supplied metadata dump and checked by `tests/validate_project.py`. The validator checks 59 module entries, 13 routine entries, 93 Harmony declarations / 83 unique method tokens, all additional native hook targets, 18 RPC check mappings, Visual Studio source file paths, and the absence of external mod/runtime dependencies.
+- RPC and SystemTypes byte ordinals are generated from the ordered fields in the supplied metadata dump and checked by `tests/validate_project.py`. The validator checks 61 module entries, 13 routine entries, 93 Harmony declarations / 83 unique method tokens, all additional native hook targets, 18 RPC check mappings, Visual Studio source file paths, and the absence of external mod/runtime dependencies.
 - Clang C++17 syntax-only parse passed for all project `.cpp` files with a temporary mocked Win32 header (`/tmp/winstub`).
 - This environment does not provide MSVC, Visual Studio, Windows SDK/linker, or a running Among Us client. No Windows DLL build or live game test has been performed.
 - The provided game archive identifies IL2CPP metadata v31 and UnityPlayer 2022.3.44f1. `Among Us.exe` and the in-game display version were not supplied.
@@ -70,3 +70,11 @@ The remaining 18 modules are catalogued but unavailable in the menu. Several dep
 `VentAsCrewmate` is now implemented for private/local games. The native `Vent.CanUse` hook temporarily grants the local living player's `CanVent` permission only while the original game method runs, so the game's range, obstruction, cleaning, and cooldown checks remain active. The vent button is exposed only while the feature is enabled and the session passes the private/local guard; disabling the feature hides the button and exits an active vent.
 
 The Players panel includes a confirmed `Murder selected player` action. It revalidates the selected live target, match-start state, meeting state, and player life state on the Unity game thread. In public lobbies, only the actual local Impostor role can submit the game's normal `CmdCheckMurder` request, preserving vanilla role, range, cooldown, and server-authority checks; public crewmate kills remain rejected. Private/local sessions retain the original `PlayersSection.AttemptMurder` permission branches. The advanced `NoKillChecks` HUD module remains separate from this UI action.
+
+
+## Sicko-derived local visual ports
+
+- Radar is a Win32 GDI overlay using world positions read from current IL2CPP player objects on Unity's game thread. It is read-only, click-through, and only shown when the game reports Freeplay, local game, or a private online lobby.
+- Replay samples those positions into a bounded in-memory history (up to 300 frames, at most 5 samples per second). It draws recent movement trails in the radar overlay. History is not written to disk and is discarded when the DLL unloads.
+- Both features reuse Hydra's existing runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
+- These are native visual equivalents, not full reproductions of Sicko's map-textured radar or replay scrubber/export UI. Those presentation features remain parity gaps.

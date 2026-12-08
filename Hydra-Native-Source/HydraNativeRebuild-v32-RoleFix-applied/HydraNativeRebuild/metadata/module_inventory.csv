@@ -58,3 +58,5 @@ Visuals,ShowGhosts,Active,modules/visuals/ShowGhosts.cs,Native handler implement
 Visuals,ShowProtections,Active,modules/visuals/ShowProtections.cs,Native handler implemented,False,Forces guardian-protection visibility in TurnOnProtection calls.
 Visuals,SkipShhhAnimation,Active,modules/visuals/SkipShhhAnimation.cs,Native handler implemented,False,Suppresses the Shhh intro animation.
 Visuals,SpectatePlayer,Active,modules/visuals/SpectatePlayer.cs,Native handler implemented,False,Locally retargets Unity FollowerCamera to the configured player ID; -1 restores the local player.
+Visuals,Radar,Active,native-extension/Radar,Native handler implemented,False,"Private/local-only read-only radar using local player world positions; Win32 GDI overlay, no network client."
+Visuals,Replay,Active,native-extension/Replay,Native handler implemented,False,"Private/local-only bounded in-memory movement trail (300 frames, <=5 Hz); no disk persistence or upload."

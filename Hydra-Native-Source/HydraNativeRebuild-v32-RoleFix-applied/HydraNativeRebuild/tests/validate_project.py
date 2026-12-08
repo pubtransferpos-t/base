@@ -25,16 +25,16 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 59:
-        fail(f"expected 59 active modules in native catalog, found {len(module_rows)}")
+    if len(module_rows) != 61:
+        fail(f"expected 61 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
         fail(f"expected 13 routine catalog entries, found {len(routine_rows)}")
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 59:
-        fail(f"source module inventory expected 59 active modules, found {len(active)}")
+    if len(active) != 61:
+        fail(f"source module inventory expected 61 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -184,6 +184,24 @@ def main() -> int:
     vent_row = next((row for row in module_rows if row[1] == "VentAsCrewmate"), None)
     if not vent_row or vent_row[3] != "true":
         fail("VentAsCrewmate must be marked as a native module handler")
+
+    # Radar/replay are read-only, in-memory features and must remain private/local-only.
+    for feature in ("Radar", "Replay"):
+        row = next((r for r in module_rows if r[1] == feature), None)
+        if not row or row[3] != "true":
+            fail(f"{feature} must be registered as a native handler")
+    if "SetPrivateOrLocalSession(IsPrivateOrLocalGame())" not in hooks_source:
+        fail("radar/replay session guard is not updated from the game session mode")
+    if "state_->IsPrivateOrLocalSession()" not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
+        fail("radar/replay overlay must be private/local guarded and click-through")
+    state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
+    if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
+        fail("replay capture must be bounded to a maximum of five frames per second")
+    for source_path in list(ROOT.rglob("*.cpp")) + list(ROOT.rglob("*.hpp")):
+        source_text = source_path.read_text(encoding="utf-8", errors="replace")
+        for forbidden_api in ("URLDownloadToFile", "WinHttpOpen", "InternetOpen", "WSAStartup", "CreateRemoteThread", "WriteProcessMemory", "ShellExecuteW", "CreateProcessW", "RegSetValueExW"):
+            if forbidden_api in source_text:
+                fail(f"unexpected download/network/exec/persistence API {forbidden_api} in {source_path.relative_to(ROOT)}")
 
     # Validate the offline bot watchlist: source snapshot format is PUID + friend code.
     botinfo = ROOT / "botinfo.txt"

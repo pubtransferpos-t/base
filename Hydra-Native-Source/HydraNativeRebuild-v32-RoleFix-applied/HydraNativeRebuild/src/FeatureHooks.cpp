@@ -234,6 +234,7 @@ void FeatureHooks::Tick() {
     SyncHooks();
     const bool privateOrLocal = IsPrivateOrLocalGame();
     state_->SetPrivateOrLocalSession(privateOrLocal);
+    state_->SetClearReplayAfterMeeting(state_->IsEnabled("ClearReplayAfterMeeting"));
     state_->SetMeetingActive(MeetingActive());
     RefreshPlayerChoices();
     if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());

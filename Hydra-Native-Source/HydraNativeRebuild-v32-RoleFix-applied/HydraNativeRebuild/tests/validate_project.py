@@ -140,12 +140,24 @@ def main() -> int:
         fail("normal Votekick action is missing its source-derived game call or lobby guard")
     if "IsHost()" in vote_body.group(1) or "BanPlayer" in vote_body.group(1) or "KickPlayer" in vote_body.group(1):
         fail("normal Votekick action must not bypass host authority or directly remove players")
+    host_kick_body = re.search(r'void FeatureHooks::ProcessHostKick\(\) \{(.*?)\n\}', hooks_source, re.S)
+    if not host_kick_body:
+        fail("host Kick/Ban handler is missing")
+    host_kick_code = host_kick_body.group(1)
+    for required in ("IsOnlineGame()", "IsInLobby()", "RefreshPlayerChoices()", "GetPlayerChoices()",
+                     "target == players.end()", "CanBan", "GetValueField", "KickPlayer"):
+        if required not in host_kick_code:
+            fail(f"host Kick/Ban handler is missing safety/permission check: {required}")
+    if "clientId == ownId" not in host_kick_code:
+        fail("host Kick/Ban handler must reject self-targeting")
     extension_body = re.search(r'void FeatureHooks::ProcessLobbyTimerExtension\(\) \{(.*?)\n\}', hooks_source, re.S)
     if not extension_body or "IsHost()" not in extension_body.group(1) or "RpcExtendLobbyTimer" not in extension_body.group(1):
         fail("host-only lobby timer extension action is missing its permission guard")
     menu_source = (ROOT / "src/NativeMenu.cpp").read_text(encoding="utf-8")
     if "Submit vote" not in menu_source or "Normal in-game votekick" not in menu_source or "QueueNormalVotekick" not in menu_source:
         fail("native Players UI is missing its normal Votekick control")
+    if 'L"Kick (host)"' not in menu_source or 'L"Ban (host)"' not in menu_source or "QueueHostKick" not in menu_source:
+        fail("native Players UI is missing the host-authorized Kick/Ban controls")
     murder_body = re.search(r'void FeatureHooks::ProcessMurderRequest\(\) \{(.*?)\n\}', hooks_source, re.S)
     if not murder_body:
         fail("Murder handler is missing")

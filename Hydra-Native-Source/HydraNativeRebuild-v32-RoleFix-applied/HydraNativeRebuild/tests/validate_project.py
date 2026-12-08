@@ -195,7 +195,7 @@ def main() -> int:
         fail("replay capture must run whenever enabled and clear its history when disabled")
     if "const bool allowLocalTelemetry = (localPlayer != nullptr);" not in hooks_source or "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
         fail("radar position capture must depend on a live local player, not room privacy or host status")
-    if 'const bool enabled = radarEnabled || state_->IsEnabled("Replay");' not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
+    if 'const bool enabled = radarEnabled || state_->IsEnabled("Replay") || showTime;' not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
         fail("radar/replay overlay must be click-through and independent of private-room status")
     if 'state_->SetMeetingActive(MeetingActive());' not in hooks_source or 'state_->IsEnabled("HideRadarDuringMeetings") && state_->IsMeetingActive()' not in menu_source:
         fail("HideRadarDuringMeetings must track active meeting state and hide only the radar layer")

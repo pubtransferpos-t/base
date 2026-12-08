@@ -76,8 +76,10 @@ The Players panel includes a confirmed `Murder selected player` action. It reval
 
 - Radar is a Win32 GDI overlay using world positions read from current IL2CPP player objects on Unity's game thread. It is read-only and click-through; it is available in any session where the client exposes player transforms, including public online matches.
 - Replay samples those positions into a bounded in-memory history (up to 300 frames, at most 5 samples per second) in any session where the client exposes player transforms. It draws recent movement trails in the radar overlay. History is not written to disk and is discarded when the DLL unloads.
+- ClearReplayAfterMeeting discards the in-memory replay trail on the meeting-end transition when enabled.
+- ReplayDrawPlayerIcons draws markers and player IDs at positions in the latest captured replay frame, using the same locally available player-transform snapshot.
 - HideRadarDuringMeetings hides only the radar layer while a meeting is active; replay sampling and replay display remain independent of that option.
 - ClearReplayAfterMeeting discards the in-memory replay trail on the meeting-end transition when enabled.
 - ReplayDrawPlayerIcons draws markers and player IDs at positions in the latest captured replay frame, using the same locally available player-transform snapshot.
-- Both features reuse Hydra's existing runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
+- These five visual modules/controls reuse Hydra's existing runtime resolver, thread attachment, player snapshot and menu. No ImGui, Detours, networking, downloads, or added runtime libraries are introduced.
 - These are native visual equivalents, not full reproductions of Sicko's map-textured radar or replay scrubber/export UI. Those presentation features remain parity gaps.

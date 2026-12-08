@@ -33,7 +33,9 @@ struct PlayerChoice {
     bool watchlisted{};
     std::wstring matchedBy;
     float worldX{}, worldY{};
+    float screenX{}, screenY{};
     bool hasWorldPosition{};
+    bool hasScreenPosition{};
     bool isDead{};
 };
 

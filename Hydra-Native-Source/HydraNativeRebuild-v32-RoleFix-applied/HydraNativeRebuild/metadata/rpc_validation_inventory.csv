@@ -1,0 +1,19 @@
+rpc_check,source_file,native_hook,native_handler,coverage,notes
+AddVote,AddVote.cs,VoteBanSystem::HandleRpc,VoteBanSystemHandleRpc,Implemented,"Validates source client, character, alive state, meeting context; protects local host from vote-kick."
+CheckName,CheckName.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Bounds requested name length and rejects markup-like < payload.
+ClimbLadder,ClimbLadder.cs,PlayerPhysics::HandleRpc,PlayerPhysicsHandleRpc,Implemented,"Checks map, ShipStatus and dead-player restrictions."
+CloseDoorsOfType,CloseDoorsOfType.cs,ShipStatus::HandleRpc,ShipStatusHandleRpc,Implemented,Rejects Hide and Seek door-close RPCs.
+CompleteTask,CompleteTask.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,"Checks game state, impostor status and task index bounds."
+EnterVent,EnterVent.cs,PlayerPhysics::HandleRpc,PlayerPhysicsHandleRpc,Implemented,"Checks game state, role vent permission and Hide and Seek seeker restrictions."
+Exiled,Exiled.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Rejects the unused Exiled RPC.
+ExitVent,ExitVent.cs,PlayerPhysics::HandleRpc,PlayerPhysicsHandleRpc,Implemented,"Checks game state, role vent permission and Hide and Seek seeker restrictions."
+PlayAnimation,PlayAnimation.cs,PlayerPhysics::HandleRpc,PlayerPhysicsHandleRpc,Implemented,"Checks lobby state, impostor status and visual-task option."
+ReportDeadBody,ReportDeadBody.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Rejects reports in Hide and Seek; AntiCrash also blocks local report during initialization.
+SetColor,SetColor.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,"Checks player data net id, palette bounds and host-authority rules."
+SetLevel,SetLevel.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Bounds level and rejects level updates after ShipStatus exists.
+SetName,SetName.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Checks name bounds/markup and host-side net id consistency.
+SetScanner,SetScanner.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Partial,"Checks game, role, visual-task permission; original MedBay-scan-task ownership check is not fully reproduced."
+SetStartCounter,SetStartCounter.cs,PlayerControl::HandleRpc,PlayerControlHandleRpc,Implemented,Rejects non-host start-counter changes except the source-defined -1 sentinel.
+SnapTo,SnapTo.cs,CustomNetworkTransform::HandleRpc,CustomNetworkTransformHandleRpc,Implemented,Rejects lobby SnapTo and optionally blocks SnapTo targeting local player.
+UpdateSystem,UpdateSystem.cs,ShipStatus::HandleRpc,ShipStatusHandleRpc,Partial,"Checks map/system, player, dead-player rules, host-only MushroomMixup, sabotage permissions, Reactor/LifeSupp operations and Electrical switch payloads; HudOverrideSystemType source branch remains unresolved."
+UsePlatform,UsePlatform.cs,PlayerPhysics::HandleRpc,PlayerPhysicsHandleRpc,Implemented,"Restricts to Airship, active ShipStatus and non-Hide-and-Seek."

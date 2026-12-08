@@ -1,0 +1,14 @@
+routine,source_file,native_port_status,enabled_by_default,notes
+AutoTriggerSpores,routines/AutoTriggerSpores.cs,Native handler implemented,False,"On Fungle, triggers each available spore mushroom every five seconds through the local player's normal RpcTriggerSpores method."
+DiscoHost,routines/DiscoHost.cs,Not ported,False,Not ported: repeatedly changes other players' colors through network RPCs.
+DoorTroller,routines/DoorTroller.cs,Excluded payload,False,Not ported: repeatedly locks and unlocks map doors to disrupt other players.
+Glitterbomb,routines/Glitterbomb.cs,Not ported,False,Not ported: rapid repeated color/vanish/appear network actions.
+InfiniteRoleCooldown,routines/InfiniteRoleCooldown.cs,Not ported,False,Not ported: repeatedly applies remote role cooldown RPCs to prevent other players using abilities.
+JailPlayer,routines/JailPlayer.cs,Not ported,False,Not ported: forcibly teleports selected players into a vent/room to restrain them.
+PetPlayer,routines/PetPlayer.cs,Not ported,False,Not ported: requires custom pet RPC serialization and target-specific remote animation.
+PlayerFollower,routines/PlayerFollower.cs,Not ported,False,Not ported: repeatedly forces the local player transform to another player's position.
+ReportBodySpam,routines/ReportBodySpam.cs,Excluded payload,False,Not ported: repeated report RPC flooding.
+SpamInfluencerCues,routines/SpamInfluencerCues.cs,Excluded payload,False,Not ported: repeated network cue flooding.
+TeleportSpammer,routines/TeleportSpammer.cs,Excluded payload,False,Not ported: repeated forced teleports of selected or all players.
+VoteSpammer,routines/VoteSpammer.cs,Excluded payload,False,Not ported: repeated vote-note RPC flooding.
+ZiplineSpammer,routines/ZiplineSpammer.cs,Excluded payload,False,Not ported: repeated forced zipline RPC flooding.

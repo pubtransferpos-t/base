@@ -1,0 +1,60 @@
+category,module,source_registration,source_file,native_port_status,enabled_by_default,notes
+Host,AssignRoles,Active,modules/host/AssignRoles.cs,Native handler implemented,False,"Gives YOU the role picked in the Roles section when a match starts, in any lobby (applied shortly after the ship spawns; synced to others when the lobby has no anticheat)."
+Host,BanMidGame,Active,modules/host/BanMidGame.cs,Native handler implemented,False,Preserves the original host-only CanBan result.
+Host,BlockLowLevels,Active,modules/host/BlockLowLevels.cs,Native handler implemented,False,Host-only: requests a normal kick for players whose level is below the configured threshold.
+Host,DisableGameEnd,Active,modules/host/DisableGameEnd.cs,Native handler implemented,False,Blocks local RpcEndGame calls while enabled.
+Host,DisableMeetings,Active,modules/host/DisableMeetings.cs,Native handler implemented,False,Blocks ReportDeadBody while enabled.
+Host,DisableSporeTriggers,Active,modules/host/DisableSporeTriggers.cs,Native handler implemented,False,Blocks CheckSporeTrigger while enabled.
+Host,DisableVentClean,Active,modules/host/DisableVentClean.cs,Native handler implemented,False,"Suppresses StartCleaning, StopCleaning, and BootImpostors ventilation operations."
+Host,DisableZipline,Active,modules/host/DisableZipline.cs,Native handler implemented,False,Blocks CheckUseZipline while enabled.
+Host,ExtendLobbyTimer,Active,modules/host/ExtendLobbyTimer.cs,Native handler implemented,False,Host-only manual request through LobbyBehaviour.RpcExtendLobbyTimer; the game's normal server availability and permission checks still apply.
+Host,FlipSkeld,Active,modules/host/FlipSkeld.cs,Not ported,False,Not ported: depends on map asset swapping plus custom net-object despawn/spawn.
+Host,TempBanAll,Active,modules/host/TempBanAll.cs,Not ported,False,Excluded: exploits the temporary-ban/ban-point system to mass-penalize other players.
+Host,VoteImmune,Active,modules/host/VoteImmune.cs,Native handler implemented,False,Votes cast against you are recorded as Skip on your client (the host decides the real result; it is only authoritative when you host).
+Misc,ChatLogger,Active,modules/misc/ChatLogger.cs,Native handler implemented,False,Logs chat sender and text to hydranative_log.txt locally.
+Misc,Whisper,Active,modules/misc/Whisper.cs,Not ported,False,Not ported: requires target-specific Hazel GameData serialization and local chat bubble lifecycle.
+Protections,AntiCrash,Active,modules/protections/AntiCrash.cs,Native handler implemented,False,Blocks ReportDeadBody during game initialization.
+Protections,AntiKick,Active,modules/protections/AntiKick.cs,Native handler implemented,False,Blocks non-host VentilationSystem UpdateSystem abuse and suppresses votekicks targeting the local host.
+Protections,AntiOverload,Active,modules/protections/AntiOverload.cs,Native handler implemented,False,Bounds packed UInt32 reads and rejects oversized VotingComplete allocation lengths.
+Protections,BlockServerTeleports,Active,modules/protections/BlockServerTeleports.cs,Native handler implemented,False,Blocks SnapTo RPCs targeting the local player.
+Protections,BlockUnauthorizedUpdates,Active,modules/protections/BlockUnauthorizedUpdates.cs,Native handler implemented,False,Blocks non-host UpdateSystem and CloseDoorsOfType RPCs.
+Protections,BypassDisconnectPenalty,Active,modules/protections/BypassDisconnectPenalty.cs,Native handler implemented,False,Clears banPoints and returns zero ban minutes locally.
+Protections,BypassShapeshiftRatelimits,Active,modules/protections/BypassShapeshiftRatelimits.cs,Not ported,False,Not ported: bypasses game/server shapeshift rate limits.
+Protections,ForceDTLS,Active,modules/protections/ForceDTLS.cs,Native handler implemented,False,Forces the DTLS argument when InnerNetClient configures its endpoint.
+Roles,FakeShapeshiftBubble,Active,modules/roles/FakeShapeshiftBubble.cs,Not ported,False,Not ported: emits a spoofed sequence of network color/shapeshift operations.
+Roles,MoveInVents,Active,modules/roles/MoveInVents.cs,Native handler implemented,False,Allows movement while in a vent unless chat is open.
+Roles,NoKillChecks,Active,modules/roles/NoKillChecks.cs,Native handler implemented,False,"In any lobby, shows the HUD kill button for crewmates (every frame, with the role kill flag enabled). Clicking requests a nearby kill through the game RPC; public vanilla servers still enforce host authority and reject non-host crewmate kills. The Roles section's Impostor role is the fully native alternative."
+Roles,NoPhantomAnimation,Active,modules/roles/NoPhantomAnimation.cs,Native handler implemented,False,Suppresses the local Phantom appear animation and clears the role fading state; the source's off-map vanish coroutine is not reproduced.
+Roles,NoSabotageCooldown,Active,modules/roles/NoSabotageCooldown.cs,Native handler implemented,False,"Keeps the sabotage map usable and applies map sabotages directly, bypassing the cooldown (practice, local and private games). Also lets the Trigger sabotage action ignore the local cooldown check."
+Roles,NoShapeshiftAnimation,Active,modules/roles/NoShapeshiftAnimation.cs,Native handler implemented,False,Disables shapeshift/revert animation flags for local calls.
+Roles,UnlockSabotageButton,Active,modules/roles/UnlockSabotageButton.cs,Native handler implemented,False,"In any lobby, shows the real sabotage HUD button for crewmates (every frame) and opens the sabotage map when clicked; sabotages are applied directly because a vanilla host ignores them from non-impostors. Also enables the Sabotage-section Trigger action, which works the same way."
+Roles,VentAsCrewmate,Active,modules/roles/VentAsCrewmate.cs,Native handler implemented,False,"Shows the HUD vent button and allows vent use for living crewmates in practice, local and private games: keeps the role's vent permission on every frame so the game's own range, wall and cleaning checks apply; falls back to re-checking range and walls itself if that flag is unavailable."
+Self,AlwaysShowTaskAnimations,Active,modules/self/AlwaysShowTaskAnimations.cs,Native handler implemented,False,"Overrides GetVisualTasks on normal games and HnS when the native method exists; this is the source-documented getter alternative, not the original custom RPC writer."
+Self,Immortality,Active,modules/self/Immortality.cs,Native handler implemented,False,Tells the server you are in a vent that does not exist so kill checks against you fail. Your own vent use is blocked while it is on.
+Self,NoLadderCooldown,Active,modules/self/NoLadderCooldown.cs,Native handler implemented,False,Resets ladder and destination cooldown after ladder cooldown update.
+Self,NoZiplineCooldown,Active,modules/self/NoZiplineCooldown.cs,Native handler implemented,False,Resets zipline and destination cooldown after target reset.
+Self,SpeedModifier,Active,modules/self/SpeedModifier.cs,Native handler implemented,False,Multiplies TrueSpeed by the configurable SpeedMultiplier.
+Self,UnlimitedMeetings,Active,modules/self/UnlimitedMeetings.cs,Native handler implemented,False,Sets local RemainingEmergencies when EmergencyMinigame.Begin runs and restores the configured count when disabled.
+Self,UpdateStatsFreeplay,Active,modules/self/UpdateStatsFreeplay.cs,Native handler implemented,False,"Sets PlayerStatsData.isTrackingStats before ValidateStat, matching the source prefix."
+Spoofer,SpoofDevice,Active,modules/spoofer/SpoofDevice.cs,Native handler implemented,False,Rewrites PlatformSpecificData before serialization using the original platform-specific profile fields; SpoofedPlatform=-1 keeps the detected platform.
+Spoofer,SpoofLevel,Active,modules/spoofer/SpoofLevel.cs,Native handler implemented,False,Overrides the level sent by the local RpcSetLevel method using the configured display level.
+Spoofer,SpoofVersion,Active,modules/spoofer/SpoofVersion.cs,Native handler implemented,False,Overrides the online broadcast version and optional +25 modded-protocol flag; SpoofedVersion=0 uses the current game version.
+Visuals,ShowImpostors,Active,modules/visuals/ShowImpostors.cs,Native handler implemented,False,Shows impostor names in orange (nameplates and meeting list). Only works where your client knows the roles: host or practice games or as an impostor.
+Troll,AutoReportBodies,Active,modules/troll/AutoReportBodies.cs,Native handler implemented,False,Reports a confirmed successful murder through the normal local CmdReportDeadBody command; no custom packet writer.
+Troll,Blackout,Active,modules/troll/Blackout.cs,Not ported,False,Excluded: despawns network objects to prevent other players from completing the game intro.
+Troll,CrashLobby,Active,modules/troll/CrashLobby.cs,Not ported,False,Excluded: intentional lobby-crash payload.
+Troll,DisableCameras,Active,modules/troll/DisableCameras.cs,Not ported,False,Not ported: forces Comms state for other players to disable their cameras.
+Troll,DisableCloseDoors,Active,modules/troll/DisableCloseDoors.cs,Native handler implemented,False,Suppresses the local ShipStatus.CloseDoorsOfType handler; non-host door reset behavior is not ported.
+Troll,DisableSabotages,Active,modules/troll/DisableSabotages.cs,Not ported,False,Not ported: sends repeated invalid sabotage updates to interfere with normal gameplay.
+Troll,DisableVents,Active,modules/troll/DisableVents.cs,Not ported,False,Not ported: forcibly boots other players from vents.
+Visuals,AccurateDisconnectReason,Active,modules/visuals/AccurateDisconnectReason.cs,Native handler implemented,False,"Displays reason-specific local disconnect notifications for hacking, duplicate login, timeout, and other server reasons."
+Visuals,AlwaysVisibleChat,Active,modules/visuals/AlwaysVisibleChat.cs,Native handler implemented,False,Forces ChatController visibility and maintains the adjusted match-info HUD edge distance.
+Visuals,Fullbright,Active,modules/visuals/Fullbright.cs,Native handler implemented,False,Disables HudManager.ShadowQuad while enabled.
+Visuals,NoSeekerAnimation,Active,modules/visuals/NoSeekerAnimation.cs,Native handler implemented,False,Forces CrewmateLeadTime to zero locally.
+Visuals,RealtimeVotes,Active,modules/visuals/RealtimeVotes.cs,Native handler implemented,False,Draws vote icons locally as MeetingHud.CastVote events arrive and clears the overlay when VotingComplete arrives.
+Visuals,ShowAnonymousVotes,Active,modules/visuals/ShowAnonymousVotes.cs,Native handler implemented,False,Forces GetAnonymousVotes to false locally.
+Visuals,ShowGhostMessages,Active,modules/visuals/ShowGhostMessages.cs,Native handler implemented,False,Builds a local ChatBubble for dead-player chat when the local player is alive.
+Visuals,ShowGhosts,Active,modules/visuals/ShowGhosts.cs,Native handler implemented,False,Keeps dead player cosmetics visible.
+Visuals,ShowProtections,Active,modules/visuals/ShowProtections.cs,Native handler implemented,False,Forces guardian-protection visibility in TurnOnProtection calls.
+Visuals,SkipShhhAnimation,Active,modules/visuals/SkipShhhAnimation.cs,Native handler implemented,False,Suppresses the Shhh intro animation.
+Visuals,SpectatePlayer,Active,modules/visuals/SpectatePlayer.cs,Native handler implemented,False,Locally retargets Unity FollowerCamera to the configured player ID; -1 restores the local player.

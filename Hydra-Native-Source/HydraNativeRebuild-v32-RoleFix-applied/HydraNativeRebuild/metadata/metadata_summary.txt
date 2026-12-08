@@ -1,0 +1,39 @@
+Inputs verified from the supplied GameAssembly.zip
+
+GameAssembly.dll
+- PE32+ x86-64 DLL
+- SHA-256: 615a95c9e09b6ffd45570883cb8459311c2b457533a38b37ed1704d6205aedf9
+- Exports: 240 il2cpp_* entry points
+
+global-metadata.dat
+- Size: 16,748,028 bytes
+- Magic: 0xFAB11BAF
+- IL2CPP metadata version: 31
+- SHA-256: b840d45186788e683e42b6687d66f4147281903458ae1d842f7c01fd78543cb6
+- Images: 92
+- Type definitions: 18,955
+- Method definitions: 136,348
+- Field definitions: 84,858
+- Parameter definitions: 138,197
+
+UnityPlayer.dll
+- PE32+ x86-64 DLL
+- File version: 2022.3.44.12824073
+- Product version: 2022.3.44f1 (c3ae09b9f03c)
+- SHA-256: 889d912da7a6897c469253a810eaa7682d12d0e3f2432f61f879f4152714af95
+
+Derived from the supplied Hydra source
+- C# source files: 134
+- C# source lines (wc -l): 11,790
+- Active ModuleManager modules: 59
+- NPIShim: instantiated but commented out of active moduleList
+- RoutineManager routines: 13
+- HarmonyPatch attributes: 93
+- Unique resolved metadata method tokens: 83
+- Methods with multiple patch declarations: 8
+
+Not supplied
+- Among Us.exe
+- In-game displayed Among Us version string
+
+The metadata manifest is verified against the uploaded metadata file. It contains metadata tokens, not native RVAs or code addresses. Runtime method pointers are resolved via IL2CPP API at game runtime.

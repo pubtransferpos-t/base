@@ -1,0 +1,17 @@
+kind,image,namespace,type,method,parameter_count,metadata_token,return_type_index,native_use
+hook,Assembly-CSharp.dll,,EmergencyMinigame,Begin,1,0x6002b2f,40124,UnlimitedMeetings begin handler
+hook,Assembly-CSharp.dll,,LogicOptionsNormal,GetVisualTasks,0,0x60012c4,22748,AlwaysShowTaskAnimations normal-mode getter
+optional hook,Assembly-CSharp.dll,,LogicOptionsHnS,GetVisualTasks,0,0x600124b,22748,AlwaysShowTaskAnimations HnS getter (may be optimized out)
+hook,Assembly-CSharp.dll,,PlayerControl,CmdCheckAppear,1,0x6002366,40124,NoPhantomAnimation appear handler
+event hook,Assembly-CSharp.dll,,PlayerControl,MurderPlayer,2,0x600230e,40124,AutoReportBodies event callback
+anticheat hook,Assembly-CSharp.dll,InnerNet,InnerNetClient,HandleGameDataInner,2,0x6003c84,28656,Game-data ReadyFlag/SceneChangeFlag filter
+invoked game method,Assembly-CSharp.dll,,PlayerControl,RpcTriggerSpores,1,0x6002354,40124,AutoTriggerSpores routine
+invoked game method,Assembly-CSharp.dll,,FungleShipStatus,TriggerSporesFromMushroom,1,0x6000dca,40124,Metadata reference for Fungle spore trigger method
+invoked game method,Assembly-CSharp.dll,,PlayerControl,get_Data,0,0x60022cb,32430,refresh native Players menu from live PlayerControl collection
+invoked game method,Assembly-CSharp.dll,,NetworkedPlayerInfo,get_PlayerName,0,0x6001120,37565,display live player names in native Players menu
+invoked game method,Assembly-CSharp.dll,,VoteBanSystem,CmdAddVote,1,0x6001457,40124,submit one normal game votekick vote; no direct-ban or authority bypass
+invoked game method,Assembly-CSharp.dll,,LobbyBehaviour,RpcExtendLobbyTimer,0,0x6001fc0,40124,request host-authorized lobby timer extension through the game method
+invoked game method,Assembly-CSharp.dll,InnerNet,InnerNetClient,KickPlayer,2,0x6003c49,40124,Host-only normal game ban path for a confirmed botinfo.txt watchlist match
+invoked game method,Assembly-CSharp.dll,InnerNet,InnerNetClient,get_IsGamePublic,0,0x6003c2c,,Fail-closed private-room guard for crewmate vent and Players-panel murder actions
+invoked game method,Assembly-CSharp.dll,,GameManager,get_GameHasStarted,0,0x60011a4,,Require a started match before Players-panel murder action
+invoked game method,Assembly-CSharp.dll,,PlayerControl,RpcMurderPlayer,2,0x6002352,,Source-derived normal murder RPC for host or private backend without vanilla anti-cheat

@@ -25,7 +25,7 @@ def main() -> int:
 
     catalog = (ROOT / "src/ModuleCatalog.cpp").read_text(encoding="utf-8")
     module_rows = re.findall(r'\{"([^\"]+)", "([^\"]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
-    if len(module_rows) != 61:
+    if len(module_rows) != 62:
         fail(f"expected 61 native modules in native catalog, found {len(module_rows)}")
     routine_rows = re.findall(r'\{"([A-Za-z0-9_]+)", (true|false), (true|false), "([^\"]*)"\}', catalog)
     if len(routine_rows) != 13:
@@ -33,8 +33,8 @@ def main() -> int:
 
     inventory = list(csv.DictReader((ROOT / "metadata/module_inventory.csv").open(encoding="utf-8-sig", newline="")))
     active = [r for r in inventory if r.get("source_registration") == "Active"]
-    if len(active) != 61:
-        fail(f"source module inventory expected 61 active/native-extension modules, found {len(active)}")
+    if len(active) != 62:
+        fail(f"source module inventory expected 62 active/native-extension modules, found {len(active)}")
     inventory_by_name = {r["module"]: r for r in active}
     for row in module_rows:
         category, name, _enabled_by_default, implemented, note = row
@@ -186,7 +186,7 @@ def main() -> int:
         fail("VentAsCrewmate must be marked as a native module handler")
 
     # Radar/replay are read-only, in-memory features and must remain private/local-only.
-    for feature in ("Radar", "Replay"):
+    for feature in ("Radar", "Replay", "ESP"):
         row = next((r for r in module_rows if r[1] == feature), None)
         if not row or row[3] != "true":
             fail(f"{feature} must be registered as a native handler")
@@ -195,7 +195,12 @@ def main() -> int:
     if "allowLocalTelemetry && ReadWorldPosition" not in hooks_source:
         fail("radar position capture must be gated to local/private sessions")
     if "state_->IsPrivateOrLocalSession()" not in menu_source or "WS_EX_TRANSPARENT" not in menu_source:
-        fail("radar/replay overlay must be private/local guarded and click-through")
+        fail("radar/replay/ESP overlays must be private/local guarded and click-through")
+    if "ReadScreenPosition(*runtime_" not in hooks_source or "WorldToScreenPoint" not in hooks_source:
+        fail("ESP must project world coordinates through Unity Camera.WorldToScreenPoint")
+    if "void NativeMenu::PaintEspOverlay" not in menu_source or "UpdateEspOverlay()" not in menu_source:
+        fail("ESP must have a native GDI overlay renderer")
+
     state_source = (ROOT / "src/FeatureState.cpp").read_text(encoding="utf-8")
     if "RecordReplayFrame(GetTickCount64())" not in hooks_source or "timestampMs - replayFrames_.back().timestampMs < 200" not in state_source:
         fail("replay capture must be bounded to a maximum of five frames per second")

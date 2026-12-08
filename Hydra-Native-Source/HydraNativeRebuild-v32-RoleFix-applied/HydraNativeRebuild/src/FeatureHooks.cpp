@@ -235,7 +235,7 @@ void FeatureHooks::Tick() {
     const bool privateOrLocal = IsPrivateOrLocalGame();
     state_->SetPrivateOrLocalSession(privateOrLocal);
     RefreshPlayerChoices();
-    if (privateOrLocal && state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
+    if (state_->IsEnabled("Replay")) state_->RecordReplayFrame(GetTickCount64());
     else state_->ClearReplayFrames();
     ProcessNormalVotekick();
     ProcessWatchlistModeration();
@@ -316,7 +316,9 @@ void FeatureHooks::RefreshPlayerChoices() {
     std::int32_t localOwnerId = -1;
     if (localPlayer) runtime_->GetValueField(localPlayer, "OwnerId", &localOwnerId, sizeof(localOwnerId));
 
-    const bool allowLocalTelemetry = state_->IsPrivateOrLocalSession();
+    // Player transforms are already replicated to the local client in online matches. This is a read-only snapshot;
+    // do not tie it to host ownership or private-room status.
+    const bool allowLocalTelemetry = (localPlayer != nullptr);
     float localPosition[3]{};
     const bool localPositionValid = allowLocalTelemetry && localPlayer && ReadWorldPosition(*runtime_, localPlayer, localPosition);
     state_->SetLocalWorldPosition(localPosition[0], localPosition[1], localPositionValid);

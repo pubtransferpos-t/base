@@ -582,13 +582,12 @@ void NativeMenu::CreateOverlay() {
         gameWindow_, nullptr, wc.hInstance, this);
     if (!overlayWindow_) { Log("Radar/replay overlay window could not be created"); return; }
     SetLayeredWindowAttributes(overlayWindow_, RGB(0, 0, 0), 0, LWA_COLORKEY);
-    Log("Local radar/replay overlay initialized (hidden until enabled in a private/local session).");
+    Log("Read-only radar/replay overlay initialized (hidden until enabled).");
 }
 
 void NativeMenu::UpdateOverlay() {
     if (!overlayWindow_ || !state_) return;
-    const bool enabled = state_->IsPrivateOrLocalSession() &&
-        (state_->IsEnabled("Radar") || state_->IsEnabled("Replay"));
+    const bool enabled = state_->IsEnabled("Radar") || state_->IsEnabled("Replay");
     if (!enabled) {
         if (IsWindowVisible(overlayWindow_)) ShowWindow(overlayWindow_, SW_HIDE);
         return;
